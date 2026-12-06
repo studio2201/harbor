@@ -4,6 +4,22 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-05
+
+### Added
+- The missing rungs of the shape ladder are now enforced by `harbor verify`: link count
+  (rung 1), parameters per function (rung 8), functions per page (rung 16), identifier and
+  page-filename length (rung 32) and code lines per function (rung 64).
+- `src/core/ladder/` — the port of the card rules to JavaScript, with the lexical layer,
+  the parser and the link check, each covered by unit tests.
+- `PLAN.md` — the convergence plan for the suite, corrected and kept with the tool that
+  owns the suite.
+
+### Changed
+- The extension repositories are resolved under `<root>/<org>/<repo>`, so `kelp` is now
+  `studio2201/kelp` like the other four. `HARBOR_PROJECTS` points at the root that holds
+  the organisation directory.
+
 ## [0.1.0] — 2026-12-05
 
 ### Added
@@ -12,5 +28,5 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - `harbor verify` — per-repo GJS suite plus the shape-ladder gate.
 - `harbor pack` — pack an extension with the exact CI flags.
 - `harbor install` — install a packed extension, compile schemas, update dconf.
-- `harbor sync` — fetch and report drift across the six repositories.
+- `harbor sync` — fetch and report drift across the five extension repositories.
 - `harbor release` — bump version-name and the integer version, write the changelog.

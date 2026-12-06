@@ -31,6 +31,19 @@ deviation here rather than dropping a guarantee to satisfy a count.
 | 128 | at most 128 characters per line |
 | 256 | at most 256 lines per file |
 
+## How the ladder is measured
+`harbor verify` enforces the rungs above against the extension repositories. The
+rungs that need to read a page are ported in `src/core/ladder/`:
+
+- **A function** is a top-level function declaration or a top-level function expression bound
+  to a `const` or `let`. The `.oo` model has no methods, so the faithful reading of
+  "functions per file" counts top-level functions only. Class methods are not counted.
+- **Code lines** exclude blank lines and comment-only lines, exactly as the card says.
+- **Strings and comments carry no structure**, so they are masked out before anything is
+  measured. A long string is not a long identifier.
+- **The link count** covers the working tree. `.git` is skipped: git owns its own object store.
+- The page filename is measured with the same 32-character limit as an identifier.
+
 ## CLI laws
 - Subcommand dispatch only. No `--mode`, no `--persona`.
 - `harbor about` and `harbor feedback` are mandatory.

@@ -1,0 +1,1461 @@
+# studio2201 GNOME Suite — GNOME OS 51 Convergence Plan
+
+**Target:** GNOME OS 51 / GNOME Shell 51.1 · **Host:** blackbird (Tailscale `blackbird.donkey-augmented.ts.net`)
+**Org:** studio2201 · **Author:** UberMetroid (jeryd) · **Plan written:** 2026-12-05
+
+---
+
+## 0. Status — updated 2026-12-05 (after the first release cycle)
+
+**Read this section first.** It is the current truth. §1–§14 were written *before* the work and
+are kept as a **design record**; where they are now wrong, the correction is flagged in place
+and restated here.
+
+### 0.1 What is done
+
+| Workstream | State | Evidence |
+|---|---|---|
+| **A** — the kelp defects (A1 restack guard, A2 border leak, A3 dialog hint) | **shipped** | kelp `v2.6.0`; the A3 chrome-parameter crash is fixed in source (§5 A3) |
+| **B** — Rust toolchain, dotfile-clean and symlink-free | **done on this host** | Rust at `~/.local/share/rust/bin/`, cargo home `~/.local/share/cargo`, rustup `~/.local/share/rustup`; **no** `~/.cargo`, **no** `~/.rustup`; 0 symlinks |
+| **C** — build-host roles | **defined** | §7 — ringmaster, spotlight, zebes (epoch excluded: Windows) |
+| **D** — `studio2201/harbor`, the Rust suite CLI | **shipped** | `harbor verify` green for all five; binary at `~/.local/share/harbor/bin/harbor` |
+| **E** — ladder conformance + the ooda repo anatomy | **shipped** | every repo on the anatomy: 8-entry root, `core/` + `shell/` + `tests/`, `metadata.json` at the root |
+| **G** — release mechanics | **run end-to-end, five times** | §11 G6 |
+
+**Install audit (2026-12-05, after the reboot):** all five extensions **ACTIVE** at the
+released versions; the installed trees are **byte-identical** to the published release zips;
+**0 symlinks and 0 hardlinks** across the 119 installed files; dconf has 5 enabled / 0
+disabled; the journal shows **0** extension errors.
+
+`harbor verify` was re-run for all five repos on 2026-12-05 and is **green** for every one.
+
+**On `RULES.md` 1.7 (≤256 lines):** that rule governs the **code** in the repos, and it is
+enforced there by `harbor verify`. This plan is a design record and is deliberately longer;
+it is not a repo source file.
+
+### 0.2 Tide is gone
+
+Tide — the app launcher — was **removed at the user's instruction** (the user dislikes the app
+launcher). It is out of: the suite registry (`harbor/src/core/suite.rs`, now `[Extension; 5]`),
+the `SUITE_COLOR_TARGETS` accent list in all five repos (6 → 5), the five per-repo refusal
+suites, the dconf `disabled-extensions` key, the prefs subtitles, and the local checkout
+`~/projects/studio2201/tide` (1.7M, deleted).
+
+**A second tide checkout survives**, in the stale duplicate tree at
+`/home/jeryd/Projects/studio2201/tide` (1.3M, commit `63c4097`, at the pre-work version
+1.3.1) — see §0.4. It is clean and fully superseded, but it is still a tide checkout on this
+machine.
+
+**The GitHub repository is gone.** The `delete_repo` OAuth scope was granted on 2026-12-05
+and `gh repo delete studio2201/tide --yes` succeeded — `studio2201/tide` no longer resolves,
+and the org is down to **16** repositories. Deletion was the **last** step on purpose: suite
+references first, re-verify, then the remote. Re-checked after the deletion: **0** files in
+any of the six repos mention tide, `harbor verify` is green for all five, the installed tree
+is exactly the five extensions, and dconf is 5 enabled / 0 disabled.
+
+### 0.3 Explicitly deferred — Rust (Workstream F) and the remaining openOODA rungs
+
+**Deferred by explicit user instruction, 2026-12-05: "no rust or ooda refactor yet."**
+Deferred is **not** abandoned — §10 F1 stays as the design record, and this section is where
+the next agent picks the work up.
+
+**F — the Rust native-core spike (§10): not started.** No branch, no `kelp-core/` crate, no
+`.so`, no `.typelib`. The recommendation on the table is to **abandon** it rather than defer
+it: F4's own kill criterion (a measurable win of at least ~5%) would very probably fire,
+because the tiling hot path is event-driven rather than per-frame; a second implementation of
+the tiler would have to be kept in sync forever; a bad `.so`/typelib takes the Shell down at
+load; and the hand-written `.gir` is a permanent second ABI. §12's acceptance row already
+allows *"or the spike is abandoned"*.
+
+**The remaining openOODA rungs are not enforced today.** `harbor verify` enforces rung 32
+(pages ≤ 32), rung 128 (≤128 chars/line), rung 256 (16..=256 lines/file), ≤8 visible entries
+per directory, ≤8 at the repo root, and the 2-file `tests/` suite. It does **not** enforce:
+
+**The counting rule has to be stated, because the rule is the thing that is missing.** For
+the numbers below, a *function* is a top-level function declaration, a top-level arrow or
+function expression assigned to a `const`/`let`, or a class method at one indent level; a
+function's *length* is its code lines (blank and `//`-comment lines excluded), counted by
+brace matching.
+
+| Rung | Rule | Measured gap, 2026-12-05 |
+|---|---|---|
+| 16 | ≤16 functions per file | **definition-dependent** — see below |
+| 64 | ≤64 code lines per function | **24** function bodies over the limit across the five repos; the longest is kelp's `tests/test_functional.js` → `verify_behavioral_suite()` at **192** code lines (coral's `verify_behavioral_and_gtk_suite()` is 141) |
+| 32 | ≤32 chars per identifier | 4 distinct names over (8 repo-instances): `verify_process_boundaries_and_invariants` (40, in every repo's refusal suite), `set_mouse_cursor_follows_active_window` (38), `mouse_cursor_follows_active_window` (34), `is_window_maximized_or_fullscreen` (33) |
+| 8 | ≤8 parameters per function | 2 signatures with more than 8 parameters: `tests/test_refusal.js` (9, kelp), `core/desktop/desktop_grid.js` (10, seabed) |
+
+**The missing piece is the definition, not only the enforcement.** `ooda law` cannot check
+JavaScript — pointed at any `.js` it reports `FILE_LAW` and stops, so it has no JS notion of
+"function per file". The JS reading of the rung has to be **ported into `harbor verify`**
+(Rust) before any of these can be a gate. That is also why they belong in `harbor verify` and
+not in the per-repo JS suites: `kelp/tests/test_refusal.js` is already at **253 of 256 lines**.
+
+**Why kelp is the hard case.** Under the narrow reading (top-level function declarations only)
+exactly one kelp file is over the limit — `core/engine/geom/rectangle.js` (20) — and coral,
+reef, seabed and shoal are all clean. Under the natural reading for an object-oriented
+codebase (class methods counted), **18 kelp files are over 16**, and kelp is **structurally
+blocked**: it has **605 functions** against a budget of 32 pages × 16 = **512**, so even a
+perfectly even redistribution gives **18.9 functions per page**. kelp's 32 pages are already at
+the rung-32 cap, and a greedy pack of its code lines alone needs 31. Taking up the rung is
+therefore **not** a mechanical refactor for kelp: it needs a structural decision — raise
+kelp's page cap, or split kelp into two packages — and that decision should be made
+deliberately, not by a linter.
+
+### 0.4 Still open
+
+| Item | State | What is needed |
+|---|---|---|
+| ~~**A4** — delete the o-tiling working copy (109M) and `~/.config/o-tiling`~~ | **done, 2026-12-05** | both removed with `rm -rf`; the 9 local commits were bundled first to `~/.local/share/harbor/backup/o-tiling-local-fixes.bundle` (`git bundle verify` → *okay*), so the knowledge in them is still recoverable |
+| **A2 live acceptance** | not done | the refusal test is shipped; the swipe-to-an-empty-workspace check is a manual gesture |
+| **A3 live acceptance** | not done | the crash path is fixed and the post-reboot journal is clean, but **the modal-dialog path was never exercised** in that boot — zero errors is necessary, not sufficient (§5 A3) |
+| ~~**`studio2201/tide` on GitHub**~~ | **done, 2026-12-05** | deleted — the org is down to 16 repositories (§0.2) |
+| ~~**a second, stale duplicate tree at `/home/jeryd/Projects`**~~ | **done, 2026-12-05** | deleted by the user; every clone in it was clean (0 unpushed commits, 0 dirty files) and the second tide checkout went with it — tide is gone from GitHub too (§0.2). **1.8 GB**: all 16 studio2201 repos at their **pre-work** commits (coral 1.5.1, kelp 2.3.1, reef 1.4.0, seabed 1.6.1, shoal 1.4.0, tide 1.3.1) plus `studio2201.com` at 306M. Every clone is **clean — 0 unpushed commits against its own fetched refs, 0 dirty files** — so nothing is at risk in removing it. It is a *different directory* from `~/projects` (different inodes, and neither is a symlink to the other), and it holds the **second tide checkout** |
+| ~~**rung 1 (link count == 1) is not a gate**~~ | **done, 2026-12-05** | `harbor verify` now walks the tree and fails on any symlink or hardlink (`src/core/ladder/links.rs`); `.git` is skipped because git owns its own object store |
+| **rung 4 (≤4 levels of block nesting inside a function)** | **not gated** | the card asks for it and `harbor verify` does not check it. Measured cost across the five repos: **59 files** reach depth ≥4 (worst: seabed `shell/desktop/file_scanner.js` at **7**). It is left open deliberately — §9 E2 lists the ladder rules to enforce and rung 4 is not among them, and closing it is a fifth refactor round, not a gate |
+| **`~/projects` (lowercase) still on disk** | not done | the live working tree of all six repos plus the plan copy; it is deleted **after** this release cycle, then repulled from GitHub into `~/Projects/<org>/<repo>` |
+
+---
+
+## Summary
+
+Make the five studio2201 GNOME extensions (coral, kelp, reef, seabed, shoal) as good as they
+can be on **GNOME OS 51**, under the openOODA engineering discipline the org already follows
+(`studio2201/RULES.md`, `openOODA/openOODA/cards/rules.md`): the Power-of-2 shape ladder, the
+8-entry repo root, the 2-file `tests/` suite, the CLI laws, and **"write Rust, not host shell"**.
+
+Six findings and decisions came out of this session's investigation and are baked in:
+
+1. **The GNOME version floor becomes `["51"]` only.** Backwards compatibility is not required and
+   GNOME OS is kept current, so every legacy branch for GNOME 45–50 can go, and the CI matrix
+   collapses to one Shell version.
+2. **The openOODA platform port is out of scope.** openOODA-system ships `ooda-compositor` (a
+   native Wayland tiling compositor) and `ooda-shell`, so a `.oo` rewrite is technically
+   possible — but the user chose *"focus on making them the best they can be on GNOME OS"*. The
+   openOODA contribution here is **rules and tooling discipline**, not a different desktop.
+3. **A GNOME Shell extension cannot be a Go or Rust program.** GNOME 51's loader does
+   `await import(extensionJs.get_uri())` on `extension.js`; the Shell-coupled APIs (Meta, Shell,
+   St, Clutter) exist only via GObject Introspection from GJS. So the suite is split into three
+   layers: **GJS surface (mandatory)** / **Rust core (where pure)** / **Rust tooling (everything
+   else)**.
+4. **Two o-tiling fixes were never ported to kelp and must be, before the o-tiling clone is
+   deleted** — see §5. The `awaiting_first_restack` guard is one of them, and kelp currently has
+   the exact defect that upstream o-tiling fixed in PR #50.
+5. **kelp's red active-window border leaks across workspace switches** — the outline drawn
+   around the full-screen window is still painted on the next, *empty* workspace. Root cause
+   measured, not guessed: the border actor is parented to the global `global.window_group` and
+   the show path never asks which workspace the window is on. See §5 A2.
+6. **The active hint must follow the focus onto a modal dialog.** The original report was about
+   Tide's app launcher, but Tide was **removed** (§0.2), so the rule now covers **every** modal
+   dialog: the focused item carries the red active-hint bar — sized to that dialog and painted
+   above it — and kelp's screen-sized frame must not be drawn behind it. GNOME 51 supplies the
+   mechanism: `Main.layoutManager.addTopChrome()`. See §5 A3.
+
+**Deliverables:** five restructured extension repos on the ooda anatomy and ladder (shipped),
+one new Rust suite CLI (`studio2201/harbor`, shipped), a Rust toolchain installed dotfile-clean
+and symlink-free on blackbird + three Fedora build hosts, a documented commit → push →
+version-bump → tag → release → local-update path (exercised five times), and — **deferred** —
+a measured Rust native-core spike and the remaining openOODA rungs (§0.3).
+
+---
+
+## 1. Scope
+
+### In scope
+- Delete the abandoned `anemone` plan and the `o-tiling` working copy.
+- Port the two outstanding o-tiling fixes into kelp; then delete o-tiling.
+- Fix kelp's red active-hint border leaking onto workspaces that do not own the window (§5 A2).
+- Install Rust on blackbird and the build hosts, in dotfile locations, with **zero symlinks**.
+- Create `studio2201/harbor` — a Rust CLI that owns pack/install/verify/enable/sync/release for
+  the whole suite (replaces the ad-hoc bash scripts written this session, which violate
+  `RULES.md` 1.13).
+- Bring all five JS repos onto the ooda 8-entry repo root and the full shape ladder.
+- Raise the `shell-version` floor to `["51"]` and drop the legacy branches it unlocks.
+- A measured Rust native-core spike (one module) proving the Rust core path works end-to-end.
+  **DEFERRED by user decision, 2026-12-05 — not started; see §0.3.**
+- Release mechanics: commit, push, version bump, release tag, release, local update.
+
+### Out of scope (explicit non-goals)
+- Porting the five to the openOODA compositor/shell as `.oo` modules (user decision).
+- Submitting to extensions.gnome.org (all five are GitHub-only; EGO listing `11479` is a 404).
+- Any Rust/Go **rewrite** of the extension logic beyond the §9 spike.
+- Supporting GNOME Shell 45–50 (floor is 51).
+- Backwards compatibility of any kind: file layouts, UUIDs, settings keys, and version-integer
+  schemes may all change freely.
+
+---
+
+## 2. Constraints
+
+### 2.1 From the user
+| Constraint | Where it binds |
+|---|---|
+| **No symlinks or hardlinks anywhere** | Rust install, tool install, cache layout, repo contents. Matches ooda ladder rung 1 (`Link count == 1`) |
+| **Nothing loose in `$HOME`** | Rust homes, tool homes, caches → `~/.local/share/`; no `~/.cargo`, `~/.rustup`, `~/o-tiling-*` |
+| **Rust / Go / openOODA** | Language choice per §6 |
+| **ooda file-size + directory rules** | The shape ladder, §7 |
+| **No backwards compatibility** | Floor → 51; free restructuring |
+| **Build hosts: ringmaster, spotlight, zebes, epoch** | §8; epoch excluded (Windows) |
+| **Include commit / push / version bump / release tag / local update** | §10 |
+| **Delete anemone and o-tiling** | §5 |
+
+### 2.2 From `studio2201/RULES.md` (the org's own rules — they already bind this work)
+- **1.13 Write Rust, not host shell.** New tools and checks are Rust `.rs` files run with
+  `cargo test`/`cargo run`/`studio2201`. **Do not add a new `.sh` or `.py` helper when the
+  same job can be a Rust tool.**
+- **1.7 Clean code.** A file must not exceed 256 lines. Split large files. Leave no debug files,
+  old code, or useless text in the folder.
+- **1.6 Proof of work.** Hostile verification, boundary tests, chaos tests, fail closed, explicit
+  error codes, never silently pass.
+- **1.3 Honesty.** If a task is not finished, say so.
+- **2. Planning.** At most 5 tasks at one time; file size under 256 lines.
+- **The 7 Sins.** #1 oversized files, #3 synthetic green CI, #7 force-pushing shared main.
+
+### 2.3 From `openOODA/openOODA/cards/rules.md`
+Ladder rungs: **1** link count 1, ≤1 statement/line · **2** 2-file `tests/` · **4** ≤4 nesting
+depth, 4-axis review · **8** ≤8 params/fn, 8-entry repo root · **16** ≥16 lines/file, ≤16
+entries/dir, ≤16 fns/file · **32** 32 capabilities, ≤32-char identifiers, ≤32 pages/repo ·
+**64** ≤64 code lines/fn · **128** ≤128 chars/line · **256** ≤256 lines/file.
+CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
+`<bin> feedback` mandatory; unknown flags exit **2**; no `/usr/bin/*` shell-out relays.
+
+---
+
+## 3. Verified current state
+
+### 3.1 Live desktop (blackbird, after the reboot)
+- GNOME Shell 51.1, GNOME OS 51, Wayland, 1920x1080 eDP-1, GNOME OS user `jeryd`, hostname `blackbird`.
+- `~/.local/share/gnome-shell/extensions/` contains **only** the five studio2201 extensions
+  (Tide was removed — §0.2).
+- `enabled-extensions` = all five uuids; `disabled-extensions` = empty.
+- All five report **State: ACTIVE**, **no errors** (`GetExtensionErrors` → `(@as [],)`).
+- Verified post-reboot: lock/unlock cycle produced **0** `meta_window_set_stack_position_no_sync`
+  assertions and kelp's log confirms the screensaver window was never registered.
+- 14 system keybindings o-tiling had taken over were restored (Super+Up maximize, Super+h
+  minimize, Super+Shift+Arrow move-to-monitor, Super+s quick-settings, Super+Left/Right
+  toggle-tiled, Super+Alt+Up/Down shift-overview, unmaximize, cancel-input-capture,
+  restore-shortcuts). GNOME OS's own Super+q / Super+m / Super+w / Super+F11 were left intact.
+- **Known live defect (user-reported 2026-12-05):** kelp's red active-window border is still
+  painted on an empty workspace after a workspace switch. Root-caused in §5 A2; it is a fix
+  item, not a note. → **the A2 fix shipped in kelp v2.6.0; the live swipe acceptance is
+  still outstanding (§0.4).**
+
+### 3.2 Repos — current state (2026-12-05)
+| Repo | Local path | Branch | Released version | Published tag |
+|---|---|---|---|---|
+| coral | `~/projects/studio2201/coral` | `main` | 1.7.1 (171) | `v1.7.1` |
+| kelp | `~/projects/studio2201/kelp` | `main` | 2.6.0 (260) | `v2.6.0` |
+| reef | `~/projects/studio2201/reef` | `main` | 1.6.1 (161) | `v1.6.1` |
+| seabed | `~/projects/studio2201/seabed` | `main` | 1.8.1 (181) | `v1.8.1` |
+| shoal | `~/projects/studio2201/shoal` | `main` | 1.6.1 (161) | `v1.6.1` |
+| ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
+| harbor | `~/projects/studio2201/harbor` | `main` | untagged crate | — |
+
+Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed.
+`harbor` is merged to `main` (PR #1) but carries **no release tag** — it is a developer tool,
+not a published artefact.
+
+### 3.3 Shape-ladder audit — before and after
+The "before" column is the measurement that drove this plan; it is kept as the record. The
+"Now" column is the state after the §9 E pass, measured 2026-12-05.
+
+| Rule | ooda | Measured before the work | Now |
+|---|---|---|---|
+| lines/file | 16..=256 | 253–256 ✓ | 0 files over ✓ |
+| **chars/line** | **≤128** | **184–200 ✗ every repo** | 0 lines over ✓ |
+| entries/dir | ≤16 | ≤8 ✓ (stricter) | ≤8 ✓ |
+| **pages/repo** | **≤32** | coral 12, reef 12, seabed 12, shoal 13, tide 11, **kelp 37 ✗** | coral 13, kelp 32, reef 13, seabed 14, shoal 14 — all ≤32 ✓ (kelp is **at** the cap) |
+| lines/fn | ≤64 | not enforced ⚠️ | not enforced — **deferred**, §0.3 |
+| fns/file | ≤16 | not enforced ⚠️ | not enforced — **deferred**, §0.3 (kelp is structurally blocked) |
+| params/fn | ≤8 | not enforced ⚠️ | not enforced — **deferred**, §0.3 |
+| `tests/` | 2 files | 1 file ⚠️ | 2 files ✓ (`test_functional.js` + `test_refusal.js`) |
+| banned generic names | — | already banned ✓ | ✓ |
+| link count | 1 | measured by hand | **not a gate** — `harbor verify` has no link check (§0.4) |
+
+Worst char offenders **before the work** (measured, worst first per repo): **kelp** `tests/verify.js`(196)
+`engine/modal/modal_tiler.js`(188) `engine/seahorse/seahorse_tiler.js`(181)
+`engine/octopus/fork.js`(159) `window/controller.js`(148) · **reef** `tests/verify.js`(200)
+`extension/dock/dock_container.js`(193) `extension/prefs.js`(137) · **seabed**
+`extension/desktop/desktop_manager.js`(199) `tests/verify.js`(195)
+`extension/desktop/context_menu.js`(188) `extension/desktop/desktop_grid.js`(181) ·
+**shoal** `tests/verify.js`(191) `extension/tray/panel_icon.js`(156) `extension/prefs.js`(136) ·
+**tide** `tests/verify.js`(193) `extension/launcher/launcher_dialog.js`(145) · **coral**
+`tests/verify.js`(184) `extension/grid/grid_redisplay.js`(139)
+`extension/ui/settings/gsettings.js`(136) `extension/ui/settings/color.js`(134).
+Note: `tests/verify.js` was the **worst offender in 5 of the 6 repos** — and it was rewritten
+in §9 E2, so the ≤128-char rule mostly landed on the two new test files rather than on old
+code. All of the above is **historical**: those paths are pre-anatomy (`extension/…`, not
+`shell/…`), and tide is gone (§0.2).
+
+### 3.4 Toolchain inventory
+| Host | OS | CPU | Disk free | Rust | GI dev | Notes |
+|---|---|---|---|---|---|---|
+| **blackbird** | GNOME OS 51 (immutable, no dnf/rpm-ostree) | 12 | 752G | **absent** | **present** — `glib-2.0 2.90.1`, `gobject-introspection-1.0 1.86.0`, `gtk4 4.24.1`, headers at `/usr/include/glib-2.0/glib.h` and `/usr/include/gobject-introspection-1.0/girepository.h` | gcc 16, clang, make, cmake, pkg-config present |
+| **ringmaster** | Fedora 45 Server | 12 | 596G | absent | `glib2-devel` present; `gobject-introspection-devel`, `gtk4-devel` missing | sudo nopasswd ✓; dnf has rust/cargo 1.100.0 |
+| **spotlight** | Fedora 45 Server | 12 | 888G | absent | unknown | nearly empty disk — clean-room builder |
+| **zebes** | Fedora 45 Server | 16 | 229G | absent | unknown | verification host |
+| **epoch** | **Windows** (PowerShell) | 12 | — | absent | n/a | **excluded** — cannot build a Linux `.so`; also its SSH warns the KEX is not post-quantum |
+
+All three Linux hosts already run the openOODA toolchain (`ooda` present, `~/.openooda/bin` with
+the runtime libs) but have **no Rust**. All three default to **fish**; blackbird uses **bash**.
+
+### 3.5 Home-directory clutter to address
+`~/.ooda-cache` 301M · `~/.openooda` 835M · `~/.local/bin` 645M · `~/.cache` 660M.
+`~/.openooda` is the org's own convention and stays. **`~/.ooda-cache` has no env knob** — the
+path `.ooda-cache` is compiled into the `ooda` binary (confirmed via `strings`), so relocating it
+is not possible without patching `ooda`; the mitigation is `ooda clean` in the housekeeping step.
+Rust must **not** add `~/.cargo`/`~/.rustup`.
+
+---
+
+## 4. Architecture — the three layers
+
+```
+┌───────────────────────────────────────────────────────────────────┐
+│ LAYER A — GJS SURFACE        MANDATORY. Stays JavaScript.         │
+│   Meta / Shell / St / Clutter, actors, keybindings, focus,        │
+│   overview, panel, window tracking, prefs (GTK4 process)          │
+├───────────────────────────────────────────────────────────────────┤
+│ LAYER B — PURE CORE          Rust (std → .so + .gir → typelib)    │
+│   BSP tree math, rect algebra, ECS arena, float-rule parsing,     │
+│   colour math. Already dependency-free in the JS today.           │
+├───────────────────────────────────────────────────────────────────┤
+│ LAYER C — TOOLING            Rust  →  studio2201/harbor           │
+│   pack / install / verify / enable / sync / release for the       │
+│   whole suite; the shape-ladder gate; refusal tests.              │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+**Why Layer B is narrow.** GNOME 51's extension system contains **no** native-library loader:
+greps for `GIRepository`/`.so`/typelib return 0 hits across `extensionSystem.js`,
+`sharedInternals.js`, `extension.js`. The one native path that does exist is `gnome-shell`
+linking `libgirepository-2.0` (verified with `ldd`), which lets an extension's `extension.js`
+do `GIRepository.Repository.dup_default()` → `prepend_search_path(dir)` →
+`prepend_library_path(dir)` → `await import('gi://KelpCore')`. That sequence was **executed
+end-to-end on this machine during planning** (§10 F3) — it works. It is still advanced, and it
+stays a measured spike (§10), not the plan's backbone.
+
+**Honest cost/benefit for a tiler:** the hot path is `Meta.Window.move()` → Mutter IPC. Moving
+tree math into Rust moves ~1% of the latency. The reason to do it anyway is not speed — it is that
+it proves the Rust core is a supported shape for this codebase, and it gives the pure math a
+memory-safe, testable home.
+
+---
+
+## 5. Workstream A — Fix the kelp defects, then delete anemone and o-tiling
+
+### A0. anemone — nothing to delete
+No repo, no extension, no metadata was ever created. The name was only a recorded decision.
+**Action:** drop the decision. Nothing else.
+
+### A1. Port the outstanding o-tiling fixes into kelp FIRST (blocking)
+Deleting the o-tiling clone now would destroy the only copy of two fixes that kelp still needs.
+
+| o-tiling fix | Status in kelp | Action |
+|---|---|---|
+| Screen-lock exclusion | **already ported** (`a7e3d78`) | none |
+| Double-disconnect signal bookkeeping | **not needed** — kelp has two distinct owners: `shell_window.js:237` disconnects `this.window_signals` once, `controller.js:247` disconnects `this.signals` once; different objects, different lists | none (verified) |
+| **`awaiting_first_restack` guard** | **MISSING** — kelp's `ShellWindow.activate()` calls `this.meta.raise()` unconditionally; the only `restacked` handlers are `ui/stack.js:36` (tab layout) and `controller_signals.js:159` (border layout) | **port it** |
+
+The upstream fix (o-tiling commit `6c37e50`, "fix: skip activate until a new window is restacked
+(#50)") is three edits:
+
+```ts
+// src/window/window.ts (o-tiling) — the pattern to port
+export class ShellWindow {
+    awaiting_first_restack: boolean = false;
+}
+```
+
+```ts
+// src/extension.ts (o-tiling) — set on register, clear on restack
+const win = new Window.ShellWindow(entity, meta, window_app, this);
+win.awaiting_first_restack = !this.init;
+...
+// in the 'restacked' handler:
+this.windows.with(entity, (window) => {
+    window.awaiting_first_restack = false;
+    ...
+});
+```
+
+```ts
+// src/window/window.ts (o-tiling) — the early return
+const shell_window = ext.get_window(win);
+if (shell_window?.destroying) return;
+// Mutter asserts on raise/focus before a new window is in its stack; grab_focus activates it after 'restacked'.
+if (shell_window?.awaiting_first_restack) return;
+```
+
+**kelp landing sites** (from the verified source):
+- `extension/window/shell_window.js` — add `this.awaiting_first_restack = false;` to the
+  constructor (`line 27`); add the early return at the top of `activate()` (`line 61`).
+- `extension/window/controller.js` — in `on_window_create()` (`line 82`), set
+  `sw.awaiting_first_restack = true;` (kelp has no `this.init` equivalent; use `!this.auto_tiler`
+  / a `_started` flag — the implementer picks the kelp-native equivalent of o-tiling's
+  `!this.init`).
+- `extension/window/controller_signals.js` — in the existing `display.connect('restacked', …)` handler (`line 159`), clear the flag for the focused window.
+
+**Empirical acceptance:** after the change and a logout, open ≥5 windows and count assertions.
+
+```bash
+journalctl --user -b --no-pager | grep -c 'meta_window_set_stack_position_no_sync'
+```
+Expected **0**. Baseline to capture *before* the fix (new windows only, no lock cycle):
+```bash
+BASE=$(journalctl --user -b --no-pager | grep -c 'meta_window_set_stack_position_no_sync')
+# open 5 windows, then:
+journalctl --user -b --no-pager | grep -c 'meta_window_set_stack_position_no_sync'   # must be <= $BASE
+```
+
+### A2. kelp's red active-window border leaks across workspaces (blocking)
+
+**Symptom (user-reported 2026-12-05):** swipe to a workspace that has no windows and the red
+outline that surrounded the full-screen window on the previous workspace is still painted on the
+empty workspace.
+
+**The red outline is kelp's *active hint* border — verified, not assumed.**
+- GSettings `org.gnome.shell.extensions.kelp`: `hint-color-rgba` default `'rgb(255,0,0)'` (red),
+  `active-hint` default `true`, `active-hint-size` `2`, `active-hint-border-radius` `2`.
+- The actor is `WindowBorder` (`extension/window/window_border.js:9`), an `St.Bin` with style class
+  `kelp-active-hint kelp-border-normal` (line 48); the colour is applied inline from
+  `hint-color-rgba` (line 66). `kelp-active-hint` is styled in
+  `extension/ui/{dark,light,highcontrast}.css`.
+- The other two `global.window_group` actors are **not** it: `ui/stack.js:32,76` adds the seahorse
+  tab strip, and `controller.js:46` adds `this.overlay` (`kelp-overlay` — the drag preview, born
+  `visible: false`). Neither draws a border.
+- `WindowBorder.show()` hides the hint when `win.is_maximized()` is true, so the window in the
+  report is **tiled to the full work area by kelp**, not maximized — a tiled window is not
+  `is_maximized()`, so the hint does draw.
+
+**Root cause — two halves, both required.**
+1. *The border actor is global, not per-workspace.* `window_border.js:53-55` parents the `St.Bin`
+   to `global.window_group`. In GNOME 51 that group is **not** per-workspace: gnome-shell 51.1
+   `js/ui/layout.js` moves it once into `this.uiGroup`
+   (`global.stage.remove_child(global.window_group); this.uiGroup.add_child(global.window_group);`).
+   Only the *window actors* are hidden/reparented on a workspace switch — a sibling of
+   `global.window_group` stays visible on every workspace.
+2. *The show path never asks which workspace the window is on.* `shell_window.js:179-193`:
+   ```js
+   show_border(ext = this.ext) {
+       if (!this.border) return;
+       const f = ext.focus_window();
+       if (f === this || entity_eq(ext.focused_window_entity(), this.entity)) this.border.show(ext);
+   }
+   update_border_layout() {
+       if (!this.border) return;
+       const f = this.ext.focus_window();
+       if (f === this || entity_eq(this.ext.focused_window_entity(), this.entity)) {
+           this.border.show(this.ext);
+       } else {
+           this.border.hide();
+       }
+   }
+   ```
+   There is **no** active-workspace test anywhere in `window_border.js` or in those two methods.
+   `ext.focused_window_entity()` returns `ext.prev_focused[1]` (`controller.js:145`), and
+   `prev_focused` is **never cleared on a workspace change** — it is written at `controller.js:42`
+   (init) and `controller_workspace.js:177` (inside `on_focused`). So the stale entity of the
+   window on the previous workspace still matches, and the border is re-shown onto the new, empty
+   workspace.
+
+**Which path re-shows it.** Three call sites can re-show the border after the switch, and the
+fix must not depend on which one fires (live introspection is unavailable — `Shell.Eval` is
+disabled on GNOME 51, §3.4):
+- `controller_signals.js:168-174` `active-workspace-changed` → `ext.hide_all_borders()` → then
+  `ext.on_focused(ext.focus_window())` → `controller_workspace.js:178` `win.show_border(ext)`.
+- `controller_signals.js:159` `display 'restacked'` → `ext.focus_window()?.update_border_layout()`
+  → `border.show()`.
+- `controller.js:165-168` `show_border_on_focused()` → the fallback
+  `this.focus_window() ?? (this.prev_focused[1] ? this.windows.get(this.prev_focused[1]) : null)`
+  explicitly resurrects the stale window when nothing is focused.
+
+The `actor.visible` check inside `WindowBorder.show()` (line 43) is **not** a guard: when
+`active-workspace-changed` fires, the outgoing workspace's actors may still report
+`visible === true`, and Mutter hides them afterwards; the border is not a child of the actor, so
+nothing hides it then.
+
+**The fix — three layers of defence, smallest first.**
+1. **Workspace guard at the choke point.** `WindowBorder.show()` is the single funnel every
+   caller goes through, so the check goes there:
+   ```js
+   // extension/window/window_border.js
+   import { is_on_active_workspace } from '../engine/otter/otter_tiler.js';
+
+   show(ext) {
+       if (!ext.settings.active_hint()) { this.hide(); return; }
+       if (!is_on_active_workspace(this.win, ext)) { this.hide(); return; }
+       ...
+   }
+   ```
+   `engine/otter/otter_tiler.js` imports only `../geom/rectangle.js`, so this adds **no import
+   cycle** — `controller.js:12` already imports the same module.
+   ⚠ **Caveat to settle while implementing:** `is_on_active_workspace()` returns `true` when
+   `ext.should_ignore_workspace(monitor)` is true (`workspaces_only_on_primary` mode), which
+   would re-open this hole on a secondary monitor. If that hole is confirmed, use a strict local
+   check instead — `this.win.workspace_id() === ext.active_workspace()` compares two raw
+   workspace indices (`shell_window.js:176`, `controller_workspace.js:9-12`) and cannot be
+   defeated.
+2. **Do not re-show on a workspace change.** `controller_signals.js:168-174`: only call
+   `ext.on_focused(win)` when the focused window is on the *new* active workspace; otherwise
+   leave the borders hidden.
+3. **Clear the stale focus.** On `active-workspace-changed`, reset `ext.prev_focused[1]` to
+   `null` so `focused_window_entity()` cannot match a window that is no longer focused. Note
+   `previously_focused()` (`controller_workspace.js:30`) reads both slots — clear slot 1 only
+   when the previous window is genuinely off the active workspace.
+
+**Acceptance (empirical — a logout is required; extension JS is cached per shell process).**
+1. Tile one window to the full work area on workspace 1; confirm the red hint is drawn.
+2. Swipe to workspace 2 (empty) → the red outline must **not** be visible.
+3. Swipe back to workspace 1 → the red outline must be visible again (the fix must not kill the
+   feature).
+4. Repeat with a non-empty second workspace, and with a window that is not full-screen.
+5. `gnome-extensions info kelp@studio2201.github.io` → `ACTIVE`, `GetExtensionErrors` → empty;
+   `journalctl --user -b --no-pager | grep -i kelp` → no new errors.
+6. Automated: add a **refusal test** to `tests/test_refusal.js` (§9 E2) — a fixture that drives
+   the border show path with a window whose `workspace_id()` differs from the active workspace
+   must not show the border, and the test must fail against the pre-fix code.
+
+**Not upstream-tracked yet:** `studio2201/kelp` has no open *or* closed issues
+(`gh issue list --repo studio2201/kelp --state all` → `[]`), so this defect has never been
+reported. Filing it is a §14 decision.
+
+### A3. The active hint must follow the focus onto a modal dialog
+
+> **Scope correction, 2026-12-05.** The rule was written for Tide's app launcher. **Tide was
+> removed at the user's instruction** (§0.2), so the launcher is no longer the only case — the
+> rule now covers **every modal dialog**, and the launcher text below is kept as the original
+> report. `Alt+F2` (GNOME 51.1's run dialog, a `ModalDialog`) is the live test case now.
+
+**Symptom (user-reported 2026-12-05, outcome confirmed with the user):** the Tide app launcher
+("Studio 2201: Tide (App Launcher)") opens with a red outline that lines up with a full window
+outline, and the launcher needs to sit higher than it. Confirmed desired behaviour: **when the
+app launcher is open it should have the red bar, because it is the focused item.**
+
+**Original analysis (before the fix, when Tide still existed):** **both** outlines are on screen at once —
+- kelp's **screen-sized red frame**, drawn around the full-screen window sitting behind the
+  launcher, and
+- **Tide's own ring** around the launcher panel.
+
+**What is red, measured** (when Tide still existed):
+- **kelp's active hint** — GSettings `org.gnome.shell.extensions.kelp`, `hint-color-rgba` default
+  `'rgb(255,0,0)'` (**red**), `active-hint` default `true`, `active-hint-size` `2`. The frame is
+  `WindowBorder` (`extension/window/window_border.js`) and it is drawn *outside* the window
+  rect: `set_position(rect.x - width, rect.y - width)` and
+  `set_size(rect.width + width * 2, rect.height + width * 2)` (lines 67-68). For a full-screen
+  window that puts the 2 px frame half off-screen, hugging the screen edge — exactly a "full
+  window outline".
+- **Tide's own launcher ring** — `show-dialog-border` default `true`, `border-width` `2`,
+  `border-radius` `18`, `border-color-rgba` default `'rgb(106,215,225)'`.
+- **The two are already one colour by design.** `SUITE_COLOR_TARGETS` is byte-identical in
+  `kelp/extension/ui/settings/color.js` and `tide/extension/ui/settings/color.js` and maps
+  `kelp → hint-color-rgba` and `tide → border-color-rgba` into a single suite accent;
+  `sync_color_across_suite()` writes the same value to both schemas. So the problem is
+  **geometry and z-order**, not colour.
+
+**Where the actors sit (GNOME 51.1 `js/ui/layout.js`, measured):**
+
+```
+uiGroup children, bottom → top:
+  global.window_group      (line 224)  ← kelp's WindowBorder lives here
+  overviewGroup            (line 262, via addChrome → placed just below top_window_group)
+  global.top_window_group  (line 251)
+  modalDialogGroup         (line 291)  ← Tide's ModalDialog lives here
+  inputPanelGroup / dummyCursor / feedbackGroup / screenTransition
+```
+
+Tide's launcher is a `ModalDialog` (`extension/launcher/launcher_dialog.js:29`), so it sits in
+`modalDialogGroup` — above kelp's frame — but it is a **full-width, top-anchored panel**
+(`dialogLayout.y_align = Clutter.ActorAlign.START`), so it does **not** cover the screen edges:
+kelp's full-screen-sized red frame stays visible around it.
+
+**Root cause** (unchanged by the Tide removal, and still the reason for the fix): kelp's border
+visibility is not a function of what has focus.
+`controller_signals.js` reacts to `Main.overview` `'showing'`/`'hiding'` (hide/show all borders),
+but nothing reacts to a **modal dialog** taking focus — and a modal dialog is not a
+`Meta.Window`, so `global.display.get_focus_window()` still returns the window *behind* the
+launcher. The stale-frame path that leaks across workspaces (§5 A2) is the same path: the border
+lives in the global `global.window_group`, so it survives the dialog, the overview and the
+workspace switch alike.
+
+**The fix — the focused dialog carries the red bar:**
+1. **One hint, one target.** The active hint marks *the focused item*. While a modal dialog has
+   focus the hint targets **the dialog**, and the window's frame is **not** drawn at all — that
+   removes the "both overlapping" state and the screen-sized rectangle with it.
+2. **Find the focused dialog.** `global.stage.get_key_focus()` → walk the ancestor chain; if an
+   ancestor lives under `Main.modalDialogGroup`, the focused item is a modal dialog. A modal
+   dialog grabs key focus when it opens — Tide did it on its entry (`launcher_dialog.js:131`,
+   `this._entry.grab_key_focus()`), GNOME's run dialog does it in `pushModal()` — so this is
+   reliable. Fallback: a modal dialog is open and no window holds focus.
+3. **Size the hint to the dialog, not to the screen.** Take the dialog's visible panel rect —
+   `ModalDialog.dialogLayout`'s child that contains the focused actor — and use
+   `get_transformed_position()` / `get_transformed_size()`. The frame is drawn outside that
+   rect by `active-hint-size` (2 px), exactly as the window hint is.
+4. **Paint it above the dialog — with exactly the two parameters GNOME 51 accepts.** A frame
+   added to `global.window_group` would be *behind* `modalDialogGroup` and therefore invisible.
+   GNOME 51.1 provides `Main.layoutManager.addTopChrome(actor, params)` (layout.js:890) — "adds
+   @actor above all windows, including popups" — which appends to `uiGroup` and is painted above
+   the modal dialog group.
+
+   > **CORRECTED 2026-12-05 — this step shipped broken and was the cause of a live error.**
+   > The original draft said the defaults were `trackFullscreen: false, affectsStruts: false,
+   > affectsInputRegion: false` (layout.js:183). **That is wrong.** Measured from the real
+   > shell — the resources live in
+   > `/usr/lib/x86_64-linux-gnu/gnome-shell/libshell-51.so` (`/usr/bin/gnome-shell` is a 33 KB
+   > stub), extracted with `gresource extract`:
+   >
+   > - `gnome51_layout.js:183-186` — `defaultParams = { trackFullscreen: false, affectsStruts: false }`.
+   >   **There is no `affectsInputRegion`.**
+   > - `gnome51_layout.js:956` — `Params.parse(params, defaultParams)`.
+   > - `gnome51_params.js` — `parse()` throws ``Unrecognized parameter "${prop}"`` for any key
+   >   outside the defaults.
+   > - `Meta-51.gir` contains **zero** occurrences of `affects_input_region` — the parameter
+   >   does not exist on the Meta side either.
+   >
+   > Passing `affectsInputRegion: false` therefore produced the live error
+   > `[Kelp] [ERROR] GLibExecutor task failed: Error: Unrecognized parameter
+   > "affectsInputRegion"`. Worse, the throw happened **after** `uiGroup.add_child(actor)`, so
+   > a half-initialised `St.Bin` was left in the group and the journal filled with
+   > `clutter_actor_allocate` NaN assertions and `Can't update stage views actor unnamed
+   > [StBin]` (5 assertions in the observed boot).
+   >
+   > **The fix:** the only two chrome parameters GNOME 51 accepts are `trackFullscreen` and
+   > `affectsStruts`. What keeps the hint out of the **input region** is the `St.Bin`'s own
+   > `reactive: false` — not a chrome parameter. The shipped call is
+   > `Main.layoutManager.addTopChrome(this.border, { affectsStruts: false, trackFullscreen:
+   > false })` (`shell/window/window_border.js:164-167`), with `reactive: false` on the bin
+   > (`shell/window/window_border.js:106` and `:155`).
+   >
+   > **The guard:** `tests/test_refusal.js` now holds a `CHROME_PARAMS` set —
+   > `new Set(['trackFullscreen', 'affectsStruts'])` — and `verify_regression_guards()` rejects
+   > any chrome parameter outside it, so the bug cannot come back. The same guard rejects empty
+   > method bodies and requires each of `move_left` / `move_down` / `move_up` / `move_right` to
+   > delegate to `this.move(` with the matching `Direction.`.
+5. **Keep one owner.** The hint colour stays kelp's `hint-color-rgba`, and it is now the **only**
+   ring in the suite: Tide's own `border-color-rgba` ring went away with Tide (§0.2), so there is
+   no second ring to reconcile and nothing to suppress. The `SUITE_COLOR_TARGETS` accent list
+   went from 6 entries to 5.
+6. **Pure, testable predicate — shipped in `core/engine/geom/focus.js`.** "What does the hint
+   mark, and is it visible" is a pure module: `core/engine/geom/focus.js` exports
+   `HINT_NONE = 'none'`, `HINT_WINDOW = 'window'`, `HINT_DIALOG = 'dialog'` and
+   `hint_target(dialog_focused, window_visible)` (lines 190-215), which returns the dialog
+   target first, the window target second, and `none` otherwise. The predicate is tested
+   headlessly by `verify_hint_target()` in `tests/test_refusal.js` (line 201) — no `St`, no
+   `Meta`, no live shell.
+
+**Acceptance (empirical — a logout is required; extension JS is cached per shell process):**
+1. Full-screen tiled window focused → the red frame hugs the **window**, not the screen edge.
+2. Open a **modal dialog** (`Alt+F2`, GNOME 51.1's run dialog) → the red frame moves onto the
+   **dialog panel**, is drawn **above** the dialog surface (visible, not covered) and is **not**
+   the old screen-sized rectangle.
+3. ~~The hint and Tide's own ring must not read as two separate rings.~~ — **moot**: Tide is
+   gone, so there is only one ring (§0.2).
+4. Close the dialog → the red frame returns to the window behind it.
+5. Swipe to an empty workspace with no dialog open → no frame at all (§5 A2).
+6. Automated: a refusal test in `tests/test_refusal.js` over the pure predicate — a dialog
+   target must suppress the window target — plus the `CHROME_PARAMS` guard that rejects an
+   unsupported chrome parameter (see step 4).
+
+**Status, 2026-12-05:** the crash fix and item **6** are **shipped** — kelp `v2.6.0`, the
+`affectsInputRegion` parameter is gone, and the post-reboot journal shows **0** extension
+errors, **0** `affectsInputRegion`, **0** `GLibExecutor task failed`, **0**
+`clutter_actor_allocate` NaN assertions and **0** `Can't update stage views`. Item **2** is
+still **open**: the modal-dialog path was never exercised in that boot, so a clean journal is
+necessary but not sufficient. Item **5** is **A2's** manual swipe test (§0.4).
+
+### A4. Delete the o-tiling working copy
+Once A1 is landed and verified, remove:
+
+| Path | Size | Note |
+|---|---|---|
+| `/home/jeryd/projects/o-tiling` | 109M, 24 entries | the clone; branch `local/fixes`, 9 commits ahead of origin/main, **nothing pushed** |
+| `/home/jeryd/.config/o-tiling` | 4.0K, 1 entry | orphaned settings dir; the extension is already uninstalled |
+
+`/home/jeryd/o-tiling-upstream` and `/home/jeryd/o-tiling-backup-2.13.00` are **already absent**
+(verified by `ls`). `/home/jeryd/projects/studio2201/OODA-MIGRATION.md` is the design
+rationale for this plan; it was **carried into this repo** as `OODA-MIGRATION.md` so that a
+repull from GitHub restores it — it is not left behind in a directory that is about to be
+deleted.
+
+**Consequence, stated plainly:** the 9 local o-tiling commits are discarded. The *knowledge* they
+carried survives on upstream — issues [#148](https://github.com/oliwebd/o-tiling/issues/148)
+(lock screen tiled), [#149](https://github.com/oliwebd/o-tiling/issues/149) (#138 inert on GNOME
+OS), and the comments on [#105](https://github.com/oliwebd/o-tiling/issues/105) (double-disconnect
+root cause) and [#50](https://github.com/oliwebd/o-tiling/issues/50) (the unmerged branch). Those
+upstream posts stay open and must **not** be closed.
+
+**Safety option (one file, cheap):** if the implementer wants the commits recoverable, run
+`git -C ~/projects/o-tiling bundle create ~/projects/o-tiling-local.bundle local/fixes` before
+deleting. Optional; the user asked for deletion.
+
+**Status, 2026-12-05:** the user asked for the deletion and it was done — the clone and
+`~/.config/o-tiling` are gone. The safety option was taken first, so nothing is lost: the
+bundle lives at `~/.local/share/harbor/backup/o-tiling-local-fixes.bundle` and verifies clean.
+
+---
+
+## 6. Workstream B — Rust toolchain, dotfile-clean and symlink-free
+
+### B1. Layout (the rule the install must satisfy)
+```
+$HOME/.local/share/rustup/     RUSTUP_HOME  (toolchains, settings.toml)
+$HOME/.local/share/cargo/      CARGO_HOME   (registry cache, git cache)
+$HOME/.local/share/harbor/     installed harbor binary tree (real files)
+$HOME/.local/share/rust/bin/   REAL toolchain binaries copied out of rustup (no proxies)
+```
+Never `~/.cargo`, never `~/.rustup`, never a symlink.
+
+### B2. Install recipe (identical on blackbird, ringmaster, spotlight, zebes)
+
+```bash
+# 1. Environment, in the dotfiles (NOT rustup's own --no-modify-path path hack)
+export RUSTUP_HOME="$HOME/.local/share/rustup"
+export CARGO_HOME="$HOME/.local/share/cargo"
+
+# 2. Install rustup WITHOUT letting it touch .bashrc / .profile / .config/fish
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+  | sh -s -- -y --no-modify-path --profile minimal --default-toolchain <PINNED>
+
+# 3. rustup creates SYMLINK proxies in $CARGO_HOME/bin -> forbidden.
+#    Use the real toolchain binaries instead, copied (not linked) into place.
+TC_BIN="$(ls -d "$RUSTUP_HOME"/toolchains/*/bin | head -1)"
+mkdir -p "$HOME/.local/share/rust/bin"
+cp -f "$TC_BIN"/rustc "$TC_BIN"/cargo "$TC_BIN"/rustdoc "$TC_BIN"/clippy-driver "$HOME/.local/share/rust/bin/" 2>/dev/null
+# cargo subcommands (clippy, rustfmt) live in $TC_BIN too:
+cp -f "$TC_BIN"/cargo-clippy "$TC_BIN"/cargo-fmt "$TC_BIN"/rustfmt "$HOME/.local/share/rust/bin/" 2>/dev/null
+
+# 4. GATE: zero symlinks AND zero hardlinks anywhere under the Rust tree
+find "$RUSTUP_HOME" "$CARGO_HOME" "$HOME/.local/share/rust" -type l | wc -l          # MUST be 0
+find "$RUSTUP_HOME" "$CARGO_HOME" "$HOME/.local/share/rust" -type f -links +1 | wc -l  # MUST be 0
+```
+
+If the symlink count is non-zero, the offending path is inside `$CARGO_HOME/bin` (rustup's proxy
+dir) — delete that directory after copying the real binaries out, then re-run the gate. A
+non-zero **hardlink** count means something was installed by linking rather than copying: find
+it and re-install it as a real copy (the user forbids hardlinks everywhere, not just symlinks).
+
+**Toolchain pinning:** pick one version, validate it, then pin it per repo with a
+`rust-toolchain.toml` (a real file, no symlink):
+```toml
+[toolchain]
+channel = "<PINNED>"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
+```
+Fedora 45's repos carry rust/cargo **1.100.0** — use that as the candidate pin on the build
+hosts so the toolchain is also reproducible from `dnf`, and confirm it builds the spike.
+
+### B3. Dotfile persistence (bash on blackbird, fish on the three hosts)
+
+```bash
+# ~/.bashrc (blackbird) — append, next to the existing ooda shell-init block
+export RUSTUP_HOME="$HOME/.local/share/rustup"
+export CARGO_HOME="$HOME/.local/share/cargo"
+export PATH="$HOME/.local/share/rust/bin:$HOME/.local/share/harbor/bin:$PATH"
+```
+
+```fish
+# ~/.config/fish/conf.d/60-rust.fish (ringmaster, spotlight, zebes)
+set -gx RUSTUP_HOME "$HOME/.local/share/rustup"
+set -gx CARGO_HOME "$HOME/.local/share/cargo"
+fish_add_path "$HOME/.local/share/rust/bin" "$HOME/.local/share/harbor/bin"
+```
+
+Also write `~/.config/environment.d/60-rust.conf` (GNOME/systemd --user reads it) so GUI-launched
+processes inherit the same paths:
+```
+RUSTUP_HOME=/home/jeryd/.local/share/rustup
+CARGO_HOME=/home/jeryd/.local/share/cargo
+PATH=/home/jeryd/.local/share/rust/bin:/home/jeryd/.local/share/harbor/bin:/usr/local/bin:/usr/bin:/bin
+```
+
+**Do not** symlink into `~/.local/bin` — `RULES.md`/ooda rung 1 forbid links. The existing
+`~/.local/bin` already holds real copies of the openOODA binaries (the installer copies, per
+`~/.openooda/install.log`); keep that pattern.
+
+### B4. Acceptance
+```bash
+command -v rustc cargo            # resolves to ~/.local/share/rust/bin/*
+rustc --version
+find ~/.local/share/rustup ~/.local/share/cargo -type l | wc -l          # 0
+find ~/.local/share/rustup ~/.local/share/cargo -type f -links +1 | wc -l # 0
+ls -d ~/.cargo ~/.rustup 2>&1     # must be "No such file or directory"
+fish -lc 'command -v rustc'       # on ringmaster/spotlight/zebes
+bash -lc 'command -v rustc'       # on blackbird
+```
+
+---
+
+## 7. Workstream C — Build-host roles
+
+| Host | Role | Why | Extra installs needed |
+|---|---|---|---|
+| **ringmaster** | **primary GObject build host** | 12 CPU, 596G free, `glib2-devel` already present | `gobject-introspection-devel`, `gtk4-devel`, `gnome-shell` (for `gnome-extensions pack`), Rust (B2) |
+| **spotlight** | **clean-room release builder** | 888G free, nearly empty disk — builds from a fresh clone with no local state | Rust (B2), same dev packages |
+| **zebes** | **verification / gate host** | 16 CPU — runs the ladder gate + `ooda-verify cycle` across all five | Rust (B2), same dev packages |
+| **epoch** | **excluded** | Windows/PowerShell — cannot produce a Linux `.so`; no WSL evidence found | — |
+
+All three: `sudo dnf install -y rust cargo` is *not* used — the rustup recipe (B2) is, so the
+toolchain version is identical across all four Linux hosts and lives in dotfiles.
+
+Install on each host (a mutation, to be executed during implementation):
+```bash
+sudo dnf install -y gobject-introspection-devel gtk4-devel glib2-devel \
+                    libglib2.0-devel gnome-shell git
+```
+
+**epoch** is worth a note, not a plan: its SSH handshake warns
+*"connection is not using a post-quantum key exchange algorithm"*. Given the org ships `aegis`
+(PQC auditing), that host's SSH posture is out of scope here but worth flagging.
+
+---
+
+## 8. Workstream D — `studio2201/harbor`: the Rust suite CLI
+
+This replaces the three ad-hoc bash scripts written this session
+(`verify-suite.sh`, `install-suite.sh`, `build-suite.sh`), which violate `RULES.md` 1.13.
+
+### D1. Repo
+New repo `studio2201/harbor`, binary `harbor`. Mirrors `studio2201/cli`'s proven layout
+exactly (Rust, Apache-2.0, Cargo, `VERSION` + `CHANGES.md`, tags `vX.Y.Z`):
+
+```
+AGENTS.md      (copy the RULES.md constraints + the ladder)
+README.md
+LICENSE        (Apache-2.0, matching studio2201/cli)
+Cargo.toml
+VERSION        (e.g. 0.1.0)
+CHANGES.md     (Keep a Changelog format, matching studio2201/cli)
+src/           (≤ 8 visible entries)
+tests/         (2 files: test_functional.rs, test_refusal.rs)
+```
+Visible root entries = **8** ✓ (plus dotted `.github/`, `.gitignore`).
+
+### D2. `src/` layout (each file ≤ 256 lines, each dir ≤ 8 entries)
+```
+src/
+  main.rs        (arg dispatch; subcommand routing; unknown flag → exit 2)
+  lib.rs         (module surface)
+  suite.rs       (the five-extension inventory: uuid, repo path, version, floor)
+  about.rs       (harbor about)
+  feedback.rs    (harbor feedback → GitHub issues/discussions dispatch)
+  verify.rs      (harbor verify — runs each repo's gate + the ladder rules)
+  pack.rs        (harbor pack — gnome-extensions pack with the CI-exact flags)
+  install.rs     (harbor install — unpack, compile schemas, enable/disable dconf)
+  sync.rs        (harbor sync — fetch/pull/report drift across the five)
+  release.rs     (harbor release — version bump + tag assist)
+  json.rs        (minimal JSON read/write for metadata.json — see D4)
+  git.rs         (git invocation + branch/tag state)
+  dconf.rs       (enabled-extensions / disabled-extensions read/write)
+```
+13 visible entries in `src/` → **exceeds the 8-entry density**. Split into subdirectories:
+```
+src/
+  main.rs  lib.rs
+  cmd/     (about.rs feedback.rs verify.rs pack.rs install.rs sync.rs release.rs)
+  core/    (suite.rs json.rs git.rs dconf.rs)
+  theme.rs (ooda-theme token wiring for output colouring)
+```
+`cmd/` = 7 entries ✓, `core/` = 4 ✓, `src/` = 4 ✓.
+
+### D3. Subcommands (CLI law: dispatch only, no `--mode`/`--persona`, unknown flag → exit 2)
+| Command | Behaviour | Exit codes |
+|---|---|---|
+| `harbor about` | Suite inventory: the five extensions, uuid, repo, branch, version-name, integer version, shell-version floor, installed state on this machine | 0 |
+| `harbor feedback` | Dispatch a report to the right GitHub repo (issue vs discussion) using `gh` | 0 / 2 on unknown flag |
+| `harbor verify [ext]` | Per repo: run `gjs -m tests/verify.js`, then the §9 ladder rules; report violations | 0 all pass / 1 violations / 2 bad usage |
+| `harbor pack [ext]` | `gnome-extensions pack` with the exact CI flags, into `<repo>/dist/` | 0 / 1 |
+| `harbor install [ext]` | Unpack into `~/.local/share/gnome-shell/extensions/<uuid>/`, compile schemas, write dconf keys | 0 / 1 |
+| `harbor sync` | For all five: `git fetch --all --tags`, report behind/ahead vs origin/main, report unpushed commits | 0 |
+| `harbor release <ext> <ver>` | Bump `metadata.json` version-name + integer version, append `CHANGES.md`, print the tag to create | 0 / 1 |
+
+`harbor doctor` is **not** added: `ooda doctor` already exists and covers the openOODA toolchain.
+
+### D4. Dependency policy
+`studio2201/cli` and the other org tools are "pure `std::` Rust, 0 crates from crates.io". Applying
+that literally to `harbor` means hand-rolling JSON — a `src/core/json.rs` of ≤256 lines that
+parses and emits exactly the `metadata.json` shape, **failing closed** on anything unexpected
+(`RULES.md` 1.6: explicit error code, never silently pass). If the implementation exceeds 256
+lines, the deviation must be recorded in `harbor/AGENTS.md` with the reason (`RULES.md` 1.7).
+
+`harbor` shells out to `gnome-extensions`, `gjs`, `git`, `dconf` and `gh` as **programs**,
+which is legitimate for Rust; `RULES.md` 1.13 forbids new *host shell scripts*, not Rust
+spawning tools. The openOODA "no `/usr/bin/*` shell-out relay" law applies to `.oo` personas, not
+to a Rust build tool.
+
+### D5. Tests (the 2-file suite, ooda rung 2)
+- `tests/test_functional.rs` — real I/O: pack one extension into a temp dir, assert the zip
+  contains `metadata.json` + `extension.js` + the schema, assert `harbor about` prints five rows.
+- `tests/test_refusal.rs` — negative: `harbor --unknown-flag-zzz` → exit **2**; `harbor install`
+  with a missing uuid → exit 1 with a message, **never** exit 0; `harbor verify` against a
+  deliberately ladder-violating fixture → exit 1 naming the rule and file.
+- `cargo test` must pass; a test that always passes is a Sin (#3).
+
+### D6. Acceptance
+```bash
+cd ~/projects/studio2201/harbor
+cargo test                                  # both test files, all green
+cargo run -- about                          # five rows
+cargo run -- --unknown-flag-zzz ; echo $?   # 2
+cargo clippy -- -D warnings                 # clean
+find . -type l | wc -l                      # 0 symlinks
+find . -type f -links +1 | wc -l                # 0 hardlinks
+find . -name '*.rs' -exec wc -l {} + | awk '$1>256'   # no output
+```
+
+---
+
+## 9. Workstream E — Ladder conformance + the ooda repo anatomy
+
+### E1. Target repo root (8 visible entries) for each of the five
+**Measured before the work: visible root = 7 entries, identical in all six repos** (tide
+included; tide is gone — §0.2). **Now: 8 entries in all five repos** ✓.
+`AGENTS.md`, `LICENSE`, `README.md`, `brand/`, `dist/`, `extension/`, `tests/`.
+There is **no** `icons/`, **no** `schemas/` and **no** `scripts/` at the root — `icons/` and
+`schemas/` live inside `extension/`, and no repo has a `scripts/` directory at all. `dist/` is
+untracked build output (`.gitignore` line 1 is `dist/` in five repos and `/dist` in kelp), so the
+*tracked* root is 6 entries:
+`AGENTS.md`, `LICENSE`, `README.md`, `brand/`, `extension/`, `tests/`.
+
+**Measured anatomy of `extension/` — this is what the 8-entry target has to absorb:**
+
+| Repo | `extension/` sub-dirs (js / gi-coupled) | top-level files |
+|---|---|---|
+| coral | `grid/` 5 js / 3 gi · `ui/` 4 js / 2 gi | `extension.js` `prefs.js` `metadata.json` |
+| kelp | `engine/` 17 js / 3 gi · `ui/` 9 js / 7 gi · `window/` 8 js / 8 gi | `extension.js` `prefs.js` `metadata.json` (+ `icons/`, `schemas/`) |
+| reef | `dock/` 5 js / 5 gi · `ui/` 4 js / 3 gi | `extension.js` `prefs.js` `metadata.json` |
+| seabed | `desktop/` 5 js / 4 gi · `ui/` 4 js / 2 gi | `extension.js` `prefs.js` `metadata.json` |
+| shoal | `tray/` 6 js / 5 gi · `ui/` 4 js / 2 gi | `extension.js` `prefs.js` `metadata.json` |
+| ~~tide~~ | `launcher/` 4 js / 3 gi · `ui/` 4 js / 3 gi | `extension.js` `prefs.js` `metadata.json` — **removed** (§0.2) |
+
+Artwork: all five keep `brand/` (`favicon-64.png`, `icon-160/256/512.png`); **only kelp**
+also ships runtime icon assets in `extension/icons/`. The other four have no `icons/` directory
+in `extension/` at all.
+
+**This is why a blanket `extension/ → core/` rename does not work.** reef's `dock/` is 5/5
+GI-coupled and shoal's `tray/` is 5/6 — in those repos the "domain" directory is *mostly* shell
+binding. The split is therefore **file by file**: each file is classified pure (`gi=0`) or
+GI-coupled, and only the pure files move to `core/`. Every GI-coupled file stays in `shell/`.
+
+Target (8), mapping the ooda anatomy onto a GNOME extension:
+
+| ooda | studio2201 JS | note |
+|---|---|---|
+| `AGENTS.md` | `AGENTS.md` | exists |
+| `README.md` | `README.md` | exists |
+| `Makefile` | `Makefile` | **new** — pack/test/install targets, so the repo is self-sufficient without CI |
+| `ooda.pkg` | `metadata.json` | the manifest analogue: uuid, version-name, integer version, shell-version |
+| `anchor.oo` | `core/anchor.js` | the mandatory facade (exempt from the 16-line floor) |
+| `cli/` | `shell/` | the entry/coupling layer: `extension.js`, `prefs.js`, the domain dir, `ui/`, `schemas/` (+ `icons/` — kelp only) |
+| `core/` | `core/` | **only the files with zero `gi://` imports** — GI-coupled files stay in `shell/` |
+| `tests/` | `tests/` | `test_functional.js` + `test_refusal.js` |
+
+So the visible root becomes: `AGENTS.md`, `README.md`, `LICENSE`, `Makefile`, `metadata.json`,
+`core/`, `shell/`, `tests/` = **8** ✓. `brand/` moves under `shell/brand/` or is dropped
+(only the icons matter at runtime; `brand/` holds 512px artwork used for EGO/OG images).
+**This is what all five repos look like now** (PR #4 in each repo, merged 2026-12-05 local / 2026-12-06T04:52Z).
+There is no `scripts/` directory to move — `harbor` and the Makefile replace the ad-hoc scripts
+written in `~/projects/studio2201/` during this session. `dist/` stays gitignored build output
+and is not one of the 8.
+
+**Installed layout must not change** — GNOME requires `extension.js` + `metadata.json` at the
+extension root. The `Makefile` assembles `dist/`:
+
+```make
+# Makefile (per repo), ≤ 256 lines
+UUID    := coral@studio2201.github.io
+NAME    := coral
+DIST    := dist
+EXTDIR  := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+
+.PHONY: all build pack test verify install clean
+all: build
+build:
+\t@mkdir -p $(DIST)/schemas
+\t@cp -r core $(DIST)/core
+\t@cp -r shell/. $(DIST)/shell/
+\t@cp metadata.json $(DIST)/metadata.json
+\t@cp shell/extension.js $(DIST)/extension.js
+\t@cp shell/prefs.js $(DIST)/prefs.js
+\t@cp shell/schemas/*.gschema.xml $(DIST)/schemas/
+\t@rm -f $(DIST)/shell/extension.js $(DIST)/shell/prefs.js
+\t@rm -rf $(DIST)/shell/schemas
+pack: build
+\t@cd $(DIST) && gnome-extensions pack . --force \
+\t  --out-dir=$(CURDIR)/$(DIST) \
+\t  --extra-source=core \
+\t  --extra-source=shell \
+\t  --schema=schemas/org.gnome.shell.extensions.$(NAME).gschema.xml
+test:
+\t@gjs -m tests/test_functional.js
+\t@gjs -m tests/test_refusal.js
+verify: test
+\t@harbor verify $(NAME)      # the Rust ladder gate — no .sh/.py helper (RULES.md 1.13)
+install: pack
+\t@mkdir -p $(EXTDIR) && rm -rf $(EXTDIR)/* && cp -r $(DIST)/. $(EXTDIR)/
+\t@glib-compile-schemas $(EXTDIR)/schemas
+clean:
+\t@rm -rf $(DIST)
+```
+
+**No `.py`/shell helper in the Makefile** — `RULES.md` 1.13. The ladder gate stays in
+`tests/` as GJS, and `harbor verify` is the cross-repo runner.
+
+**Three build details the EGO zip audit forces** (the first two measured from `ci.yml`,
+the third measured by packing a mock layout):
+- The zip must contain `extension.js`, `prefs.js`, `metadata.json` and
+  `schemas/org.gnome.shell.extensions.<name>.gschema.xml` **at its root** — so the entry files
+  and the schema are hoisted out of `shell/` by `build`, and `pack` runs with cwd = `$(DIST)`
+  so `--schema=schemas/…` resolves exactly as in CI.
+- The audit **forbids `gschemas.compiled` inside the zip**, so schemas are compiled only at
+  install time (`glib-compile-schemas $(EXTDIR)/schemas`), never into `dist/`.
+- `gnome-extensions pack` includes **only** `metadata.json`, `extension.js`, `prefs.js`, the
+  `--schema` file and the `--extra-source` directories. **Directories are silently dropped
+  without `--extra-source`** — packing `core/` and `shell/` without those flags produced a zip
+  with the four root files and *no* code at all. Hence `--extra-source=core` and
+  `--extra-source=shell` in the target above. Verified: a mock `dist/` packed with those flags
+  yields exactly `metadata.json`, `extension.js`, `prefs.js`,
+  `schemas/org.gnome.shell.extensions.<name>.gschema.xml`, `core/`, `shell/` — and no
+  `gschemas.compiled`, no `.rs`, no `Cargo.*`, no `package.json`.
+
+**CI moves with the layout — in the same commit, or CI breaks.** Today
+`.github/workflows/ci.yml` validates `extension/schemas/*.xml`, runs `gjs -m tests/verify.js`,
+packs `extension/`, and reads `extension/metadata.json`. After the move it must validate
+`shell/schemas/*.xml`, run `tests/test_functional.js` + `tests/test_refusal.js`, pack the
+assembled `dist/`, and read the root `metadata.json`. §11 G4 adds the version-consistency gate
+on that same file — the two sections must agree on the path — and the EGO zip audit
+(`extension.js`, `prefs.js`, `metadata.json`, `schemas/…gschema.xml` at the zip root) still has
+to pass.
+
+### E2. New ladder rules to add to each repo's `tests/`
+Split the current single `tests/verify.js` into:
+- `tests/test_functional.js` — the behavioural suite that exists today.
+- `tests/test_refusal.js` — the architectural lint + refusal assertions.
+
+New checks to add (measured gaps in §3.3):
+1. **≤128 chars per line** — currently ≤200. Offenders per repo are listed in §3.3; each needs
+   splitting or re-wrapping.
+2. **≤32 pages per repo** — measured page counts **before the work** (extension JS + test JS):
+   coral 12, reef 12, seabed 12, shoal 13, tide 11 — all already ≤32 ✓. **kelp was 37** (36
+   extension pages + `tests/verify.js`) ✗; splitting `tests/verify.js` into two files would
+   make it 38, so kelp had to **merge, not split**. Budget: 36 extension pages → **≤30**,
+   because two test files are added on top (≤32 total). Feasibility was proven, not assumed: a
+   greedy bin-pack of kelp's 36 extension files (6266 lines) into bins of ≤256 lines yields
+   **24 bins** ✓. Six files were ≥250 lines and twelve ≥240, so a merge must never pair two
+   big files. The merge was behaviour-preserving: same functions, same imports, new file
+   boundaries, gated by the behavioural suite.
+   **Now: coral 13, kelp 32, reef 13, seabed 14, shoal 14 — all ≤32 ✓, with kelp exactly at
+   the cap.** kelp's 32 pages are why the ≤16-fns/file rung cannot be met by splitting (§0.3).
+3. **≤64 code lines per function** (excluding comments/blanks).
+4. **≤16 functions per file**.
+5. **≤8 parameters per function**.
+6. Keep the existing: 16..=256 lines/file, ≤8 entries/dir, banned generic names
+   (`util utils lib helper helpers common misc shared base core types mod`), SPDX line 1 +
+   one-line module header line 2, zero `var`, zero `==`/`!=`, process-boundary check
+   (`prefs.js` must not import `gi://Meta|Clutter|St|Shell`), zero subprocess, zero `eval`.
+7. **New**: ≤32-char identifiers and filenames (ooda rung 32) — check before adopting; it may
+   conflict with existing names.
+
+### E3. Floor → 51
+`metadata.json` becomes `"shell-version": ["51"]` for all five. Then:
+- Audit for legacy branches that only exist for GNOME 45–50 and remove them (this is the
+  "no backwards compatibility" payoff). Audit first — do not assume how much exists.
+- CI matrix collapses to a single Shell version.
+- **Consequence to record:** the suite now tracks GNOME Shell releases. `harbor about` must
+  compare the running `gnome-shell --version` against each repo's declared floor and **warn**
+  (not fail) when the running major is absent from `shell-version` — otherwise the whole suite
+  silently stops loading on the next GNOME release.
+
+### E4. Acceptance
+```bash
+cd ~/projects/studio2201/kelp
+gjs -m tests/test_functional.js     # PASS
+gjs -m tests/test_refusal.js        # PASS, and it must FAIL on a deliberately broken fixture
+harbor verify kelp                   # the Rust ladder gate: pages, chars/line, fns, params, dirs
+find . -name '*.js' -not -path './.git/*' | wc -l      # ≤ 32 pages
+find . -name '*.js' -exec awk 'length>128' {} + | wc -l  # 0
+find . -type d -not -path './.git*' -exec sh -c 'ls -A "$1" | grep -vc "^[.]"' _ {} \; | sort -rn | head -1   # ≤ 8
+```
+Plus: the extension still loads and works — `gnome-extensions info <uuid>` → `ACTIVE`, no
+errors, after the logout that the new build requires.
+
+---
+
+## 10. Workstream F — Rust native-core spike (one module, measured)
+
+**Purpose:** prove the Rust-core path (Layer B) actually works inside GNOME Shell 51, with a
+number attached. Not a rewrite.
+
+### F1. Scope
+
+> **DEFERRED (user decision, 2026-12-05): "no rust or ooda refactor yet."** Not started — no
+> branch, no `kelp-core/` crate, no `.so`, no `.typelib`. The section below is kept as the
+> **design record**, and its path and import closure are corrected against the tree as it
+> stands today. The recommendation is to **abandon** the spike rather than defer it (§0.3);
+> §12's acceptance row already allows "or the spike is abandoned".
+
+One module: **`kelp/core/engine/octopus/forest.js`** — **248 lines** (measured 2026-12-05).
+It is the multi-monitor / multi-workspace BSP forest (fork, parent and stack storage).
+→ Rust → `libkelpcore-1.0.so` + `KelpCore-1.0.typelib` → loaded by `extension.js` through
+`gi://GIRepository` (§10 F3).
+
+> **CORRECTED 2026-12-05.** The path in the earlier draft was
+> `kelp/extension/engine/octopus/forest.js`. The anatomy pass (§9 E) moved the tree, so the
+> module now lives under **`core/`**, not `extension/engine/`. It has **no**
+> `core/ui/settings/` dependency any more: the logger moved down into
+> `core/engine/ecs/events.js`.
+
+`forest.js` itself has **zero GI imports**, but it is not a leaf: its import closure is **8
+files / 1733 lines** (re-measured 2026-12-05 by walking the relative imports transitively):
+
+| File | Lines | GI imports |
+|---|---|---|
+| `core/engine/ecs/events.js` | 179 | **1** (`gi://GLib`) |
+| `core/engine/ecs/world.js` | 223 | 0 |
+| `core/engine/geom/focus.js` | 225 | 0 |
+| `core/engine/geom/rectangle.js` | 214 | 0 |
+| `core/engine/octopus/forest.js` | 248 | 0 |
+| `core/engine/octopus/forest_resize.js` | 247 | 0 |
+| `core/engine/octopus/fork.js` | 213 | 0 |
+| `core/engine/octopus/node.js` | 184 | 0 |
+
+**Files the earlier draft named that no longer exist:** `core/engine/ecs/arena.js`,
+`core/engine/geom/movement.js` and `core/ui/settings/log.js` — all three were merged away
+during the anatomy pass (`arena.js` → `ecs/world.js`, `movement.js` → `geom/focus.js`,
+`ui/settings/log.js` → `core/engine/ecs/events.js`). The **layering inversion is gone**: no
+pure engine module imports from `ui/` any more, so that argument *for* the spike is no longer
+an argument.
+
+**The caveat that survives:** `core/engine/ecs/events.js` imports `gi://GLib` for
+`GLibExecutor`, so the closure is **not** 100 % `gi=0` — it is 7 of 8. The port has to decide
+what the Rust side does with GLib's main-loop integration, which is exactly the kind of seam
+the spike was supposed to price.
+
+### F2. Build (on ringmaster)
+**There is no `gobject-builder` crate** — the earlier recipe in this plan was invalid and is
+corrected here. crates.io answers *"crate `gobject-builder` does not exist"* and
+`gtk-rs/gobject-builder-rs` returns **404**. What the hosts *do* have is the
+GObject-Introspection suite — `/usr/bin/g-ir-scanner`, `/usr/bin/g-ir-compiler`,
+`/usr/bin/g-ir-inspect` (verified present) — so the pipeline is: **Rust `cdylib` → hand-written
+`.gir` → `g-ir-compiler` → `.typelib`**.
+
+```bash
+mkdir -p ~/projects/studio2201/kelp-core && cd ~/projects/studio2201/kelp-core
+cargo new --lib kelpcore --vcs none      # std-only, 0 crates.io dependencies
+cd kelpcore
+# Rust side: #[no_mangle] pub extern "C" exports; the C ABI is the contract
+cargo build --release
+cp target/release/libkelpcore.so ../libkelpcore-1.0.so
+
+cd ..
+# GIR side: the .gir XML is hand-written and is the source of truth
+g-ir-scanner --namespace=KelpCore --nsversion=1.0 --identifier-prefix=KelpCore \
+  --symbol-prefix=kelp_core --library=kelpcore --include=Gtk-4.0 \
+  kelpcore.h --output=KelpCore-1.0.gir
+g-ir-compiler --includedir=/usr/share/gir-1.0 --shared-library=libkelpcore-1.0.so \
+  --output=KelpCore-1.0.typelib KelpCore-1.0.gir
+```
+
+**Gotchas that were hit and measured, not guessed:**
+- `g-ir-compiler` has **no** `--library=` and **no** `--identifier-prefix=` option — the correct
+  flag is `--shared-library=libkelpcore-1.0.so`. The other two abort with *"Unknown option"*.
+- `<repository>` in the `.gir` must be `version="1.2"`; `"1.0"` is rejected with
+  *"Unsupported version '1.0'"*.
+- every `<parameter>` and `<return-value>` needs `transfer-ownership="none"`, or the compiler
+  fails with *"required attribute 'transfer-ownership' missing"*.
+- The whole pipeline — `g-ir-scanner` → `g-ir-compiler` → load in GJS — was **executed
+  end-to-end during planning**: a hand-written `split_ratio()` returning `0.4` for input `0.8`
+  was compiled to a typelib and called from GJS (§10 F3).
+
+Constraint: the crate stays `std`-only with **0 crates.io dependencies** (the org convention);
+the C-ABI / `#[no_mangle]` export convention and the hand-written `.gir` must be recorded in
+`kelp-core/AGENTS.md` with the reason (`RULES.md` 1.7).
+
+### F3. Load (on blackbird)
+The verified GJS sequence on GNOME 51 / GJS 1.90.1 — this is exactly what was executed in the
+planning spike:
+
+```js
+import GIRepository from 'gi://GIRepository';
+
+const dir = '<extdir>/lib';
+const repo = GIRepository.Repository.dup_default();   // NOT get_default() — undefined in the ESM binding
+repo.prepend_search_path(dir);                        // one argument only
+repo.prepend_library_path(dir);                       // one argument only
+const KelpCore = (await import('gi://KelpCore')).default;
+```
+
+**Do not use `require()`** — `repo.require('KelpCore', '1.0', 0)` returns an **empty namespace**
+(no `props`), i.e. it silently does nothing. The dynamic `await import('gi://KelpCore')` is the
+path that works. Two more measured traps: `gi://GIRepository-2.0` and
+`gi://GIRepository?version=2.0` both fail to resolve — the plain `gi://GIRepository` namespace
+is the one that works.
+
+The typelib and `.so` must be installed **as real files** inside the extension dir (no symlinks,
+no hardlinks — §2.1):
+```
+~/.local/share/gnome-shell/extensions/kelp@studio2201.github.io/lib/libkelpcore-1.0.so
+~/.local/share/gnome-shell/extensions/kelp@studio2201.github.io/lib/KelpCore-1.0.typelib
+```
+
+### F4. Measure, then decide
+- **Correctness:** the Rust `forest.js` equivalent must produce byte-identical split results for
+  the same inputs — a golden-vector test comparing the JS and Rust implementations over ≥200
+  randomised BSP cases. Any divergence = the spike fails.
+- **Benefit:** measure the time spent in the tiling hot path before/after (kelp already has a
+  debug-log hook; add a monotonic timer around the forest calls). **If the win is not measurable
+  or is under ~5%, the spike is abandoned** and the JS core stays. That is the go/no-go.
+
+### F5. Risk
+A broken `.so` or typelib can take the Shell down at load. Mitigations: the native path is
+**opt-in via a GSettings key** (default off) so a bad artefact cannot break the default install;
+the spike lives on a branch, never on `main`; and `harbor verify` gains a `--native` check that
+loads the typelib in a throwaway `gjs` process and fails closed if it does not resolve.
+
+---
+
+## 11. Workstream G — Release mechanics: commit → push → version → tag → release → local update
+
+### G1. What existed before the work (verified then — and now changed)
+> The CI description below is the **pre-work** state. It has since changed: the suites are
+> now `tests/test_functional.js` + `tests/test_refusal.js`, the metadata path is the repo
+> root, and the version-consistency gate from G4 is in place.
+- CI: `.github/workflows/ci.yml`, triggered on push to `main`/`master`, on tags `v*.*.*`, on
+  PR, and manual dispatch. It runs: schema validation → `gjs -m tests/verify.js` →
+  `gnome-extensions pack` → `shexli` EGO static analysis → `gnome-extensions install` test.
+- Release job: `if: startsWith(github.ref, 'refs/tags/v')` → builds the zip → `gh release upload
+  "$TAG" "$ZIP" --clobber` or `gh release create "$TAG" "$ZIP" --title "${TAG} — ${NAME}"
+  --generate-notes`.
+- Version lives **only** in `metadata.json`'s `version-name` (kelp 2.3.1, coral 1.5.1, reef 1.4.0,
+  seabed 1.6.1, shoal 1.4.0, tide 1.3.1). Tags are `vX.Y.Z`.
+- **Gap:** the CI `jq` check validates only uuid/name/shell-version/settings-schema — **nothing
+  ties `version-name` to the tag**, so a mismatched release ships silently.
+
+### G2. Version scheme (change now; backwards compatibility is not required)
+- `version-name`: SemVer, e.g. `2.4.0`.
+- `version` (the integer GNOME uses to detect "a different version was loaded"): **monotonic
+  `major*100 + minor*10 + patch`** → kelp 2.4.0 = **240**, coral 1.6.0 = **160**, reef 1.5.0 = **150**,
+  seabed 1.7.0 = **170**, shoal 1.5.0 = **150**.
+- The integers installed before this plan (15/23/14/16/14/13 — six extensions, tide included)
+  were a throwaway scheme and **changed once**. That one-time in-session reload error
+  ("A different version was loaded previously. You need to log out") was folded into the
+  logout the new build needed anyway. **Now: coral 171, kelp 260, reef 161, seabed 181,
+  shoal 161** — all five live in `major*100 + minor*10 + patch` form (§11 G6).
+
+### G3. Per-repo release sequence (the exact flow the plan must support)
+```bash
+# 0. start from a clean tree on a branch
+cd ~/projects/studio2201/kelp
+git status --short                       # must be empty
+git switch -c fix/<short-name>
+
+# 1. make the change; keep every file ≤256 lines and every dir ≤8 entries
+gjs -m tests/test_functional.js && gjs -m tests/test_refusal.js
+
+# 2. commit (RULES.md 8: short, accurate, style-consistent)
+git add -A
+git commit -m "fix: <short description>"
+
+# 3. push the branch
+git push -u origin fix/<short-name>
+
+# 4. open a PR, wait for CI green, merge to main
+gh pr create --repo studio2201/kelp --title "fix: <short>" --body "..."
+gh pr merge --squash --repo studio2201/kelp
+
+# 5. bump the version (metadata.json version-name + integer version) + CHANGES entry
+harbor release kelp 2.4.0          # updates metadata.json; prints the tag
+git add metadata.json && git commit -m "chore: bump version to 2.4.0"
+git push origin main
+
+# 6. bump the release tag
+git tag -a v2.4.0 -m "v2.4.0 — Studio 2201: Kelp (Auto-Tiler)"
+git push origin v2.4.0            # CI's release job publishes the zip
+
+# 7. verify the release
+gh release view v2.4.0 --repo studio2201/kelp
+gh run list --repo studio2201/kelp --limit 3
+```
+
+### G4. CI additions (one per repo)
+```yaml
+- name: Verify version consistency
+  run: |
+    TAG="${GITHUB_REF_NAME}"
+    NAME=$(jq -r .version-name metadata.json)
+    VER=$(jq -r .version metadata.json)
+    if [ "$TAG" != "$NAME" ]; then
+      echo "::error::tag $TAG != metadata version-name $NAME"; exit 1
+    fi
+    # integer version must equal major*100 + minor*10 + patch
+    EXPECT=$(( ${NAME%%.*} * 100 + $(echo "$NAME" | cut -d. -f2) * 10 + $(echo "$NAME" | cut -d. -f3) ))
+    if [ "$VER" != "$EXPECT" ]; then
+      echo "::error::integer version $VER != $EXPECT for $NAME"; exit 1
+    fi
+    if [ "$VER" -le 0 ]; then echo "::error::version must be positive"; exit 1; fi
+```
+This closes the "tag and metadata can drift" hole and is the concrete form of `RULES.md` 1.6
+(fail closed, never silently pass).
+
+**Path discipline:** the metadata path follows §9 E1 — after the layout change `metadata.json`
+lives at the **repo root**, so the gate reads `metadata.json` and `ci.yml` is updated in the same
+commit (schemas validated at `shell/schemas/*.xml`, tests renamed to `tests/test_functional.js` +
+`tests/test_refusal.js`, pack from the assembled `dist/`). The release job's
+`jq -r '.name' extension/metadata.json` must move to the root too, or the release fails on a
+missing file.
+
+### G5. Local update (after a pull or a release)
+```bash
+cd ~/projects/studio2201/kelp
+git fetch --all --tags
+git pull --ff-only origin main
+git checkout main && git pull --ff-only
+# rebuild + reinstall locally
+harbor sync            # fetch + drift report for all five
+harbor pack kelp       # rebuild the zip from HEAD
+harbor install kelp    # unpack into ~/.local/share/gnome-shell/extensions/, compile schemas
+# GNOME caches extension JS per process: a logout/login is required for JS changes to take effect
+gnome-extensions info kelp@studio2201.github.io   # after logout: expect ACTIVE
+```
+Housekeeping in the same pass:
+```bash
+ooda clean             # prunes ~/.ooda-cache (301M) — the path is compiled into the binary
+rm -rf ~/.cache/*      # 660M of generic cache; optional
+```
+
+### G6. First application of the release flow — **DONE**
+
+> **Status: the release flow ran end-to-end, five times.** Everything below is what actually
+> happened, in the order it happened.
+
+**What actually ran:**
+
+1. **The page-rule + tide pass.** PR **#5** in each extension repo (PR **#1** in `harbor`):
+   *"refactor: meet the page rule and drop tide from the suite"* (coral, reef, seabed, shoal)
+   and *"refactor: meet the page rule and repair the extracted engine modules"* (kelp) —
+   *"chore: drop tide from the suite inventory"* (harbor). All merged to `main` on
+   2026-12-05 local (the GitHub timestamps are 2026-12-06T04:52Z)
+   with CI green, including the *Verification Ladder & Official EGO Review Gate* job and
+   harbor's *Build, test and the shape ladder*. (Earlier PRs #3 *"chore: re-wrap the long
+   lines of the extension code"* and #4 *"refactor: move the repository onto the ooda
+   anatomy"* had already merged in each extension repo.)
+2. **Version bumps.** `harbor release <ext> <version>` per repo, committed to `main` and pushed.
+3. **Tags.** `git tag -a v<version>` + `git push origin v<version>` — CI's tag job publishes the
+   release with the zip asset.
+4. **Local install.** `harbor pack` + `harbor install` per extension, then **logout** (GNOME
+   caches extension JS per shell process).
+5. **Audit.** All five ACTIVE at the released versions, installed trees byte-identical to the
+   published zips, 0 symlinks / 0 hardlinks, 0 extension errors.
+
+**Published releases (all with a zip asset):**
+
+| Extension | Version | Integer | Tag |
+|---|---|---|---|
+| coral | 1.7.1 | 171 | `v1.7.1` |
+| kelp | 2.6.0 | 260 | `v2.6.0` |
+| reef | 1.6.1 | 161 | `v1.6.1` |
+| seabed | 1.8.1 | 181 | `v1.8.1` |
+| shoal | 1.6.1 | 161 | `v1.6.1` |
+
+`harbor` itself is merged to `main` but **untagged** — it is a developer tool, not a published
+artefact.
+
+**The version string lives in four places and they must move together** — this is the trap the
+flow exposes:
+
+1. `metadata.json` → `"version-name"` (the SemVer string),
+2. `metadata.json` → `"version"` (the integer `major*100 + minor*10 + patch`),
+3. the About-page default in `shell/ui/settings/prefs_pages.js`, and
+4. the README's release links.
+
+Plus a fifth, which is a **test**: the refusal suite asserts the exact version string, so
+bumping `metadata.json` alone fails the suite with *"Missing invariant: vX.Y.Z"*. `harbor
+release` handles 1 and 2; **3 and 4 are manual.**
+
+**The tide removal was sequenced atomically**, on purpose: suite references first (the registry,
+`SUITE_COLOR_TARGETS` 6 → 5 in all five repos, the per-repo refusal suites, the prefs
+subtitles), re-verify with `harbor verify` on all five, and **only then** the GitHub deletion —
+which is still pending on the `delete_repo` OAuth scope (§0.2).
+
+> **Warning about `harbor install`:** it writes the dconf `enabled-extensions` key as a
+> side effect. It is not a plain unpack — running it bare silently enables the extension.
+
+---
+
+## 12. Acceptance criteria
+
+| # | Criterion | How it is checked |
+|---|---|---|
+| A1 | kelp has the restack guard; opening 5 windows yields 0 assertions | `journalctl --user -b \| grep -c meta_window_set_stack_position_no_sync` = 0 delta |
+| A2 | kelp's red border never appears on a workspace that does not own the window, and reappears on the window's own workspace | manual swipe test + a refusal test in `tests/test_refusal.js` (§5 A2) |
+| A3 | with a **modal dialog** open (`Alt+F2`) the red hint is on the dialog panel — sized to it, painted above it — and the window's screen-sized frame is gone | refusal test **shipped** (`verify_hint_target()` + the `CHROME_PARAMS` guard); **manual `Alt+F2` test outstanding** (§5 A3) |
+| A4 | o-tiling clone + `~/.config/o-tiling` gone; upstream posts untouched | `ls`; `gh issue view 148/149` still OPEN |
+| B | Rust on 4 Linux hosts; 0 symlinks **and** 0 hardlinks; no `~/.cargo`/`~/.rustup`; PATH resolves via dotfiles | §B4 command list |
+| D | `harbor` exists as a Rust crate; `cargo test` green; unknown flag → exit 2; ≤256 lines/file; 0 symlinks/hardlinks | §D6 command list |
+| E | All **five**: ≤32 pages, ≤128 chars/line, ≤8 entries/dir, 16..=256 lines/file, 2-file tests, 8-entry root | `harbor verify` + `gjs -m tests/test_*.js` — **green for all five** |
+| E3 | `shell-version` = `["51"]` in all **five**; CI matrix = 1 version | `jq` over the five metadata.json — **verified** |
+| F | Rust core: golden-vector parity over ≥200 cases, **or the spike is abandoned** | **DEFERRED, not started** (§0.3) — no `kelp-core/` crate exists |
+| F-open | the remaining openOODA rungs: ≤16 fns/file, ≤64 code lines/fn, ≤32-char identifiers, ≤8 params/fn | **DEFERRED, not enforced** (§0.3) — the JS definition has to be ported into `harbor verify` first, and kelp is structurally blocked at 32 pages |
+| G | Tag ↔ version-name ↔ integer version are consistent and enforced in CI | push a deliberately mismatched tag in a scratch branch and confirm CI fails |
+| G5 | `harbor sync` + `harbor install` reproduce a working install; the suite still reports ACTIVE with no errors after logout | `harbor about` + `gnome-extensions info` — **verified after the 2026-12-05 reboot** |
+
+---
+
+## 13. Risks
+
+| Risk | Mitigation |
+|---|---|
+| The Rust native core buys nothing measurable | §F4 sets a ~5% go/no-go threshold; the JS core stays if it fails |
+| A bad `.so`/typelib crashes the Shell at load | Native path is opt-in via GSettings (default off), lives on a branch, and `harbor verify --native` loads it in a throwaway `gjs` process first |
+| rustup's symlink proxies leak into the tree, or a tool installs by hardlink | §B2 step 4 is a hard gate: `find -type l \| wc -l` **and** `find -type f -links +1 \| wc -l` must both be 0; the proxy dir is deleted |
+| Tightening to ≤128 chars and ≤32 pages creates a large diff and regressions | Every split is gated on that repo's existing behavioural suite; splits land one file per commit |
+| The border leak survives because the fix is applied to only one of the three re-show paths | The guard goes into `WindowBorder.show()` — the single funnel all three paths use — plus the two call-site guards (§5 A2) |
+| `is_on_active_workspace()` returns true in `workspaces_only_on_primary` mode, re-opening the border hole | The §5 A2 caveat: fall back to a strict `workspace_id() === active_workspace()` comparison, proven by the refusal test |
+| The integer-version change breaks the currently-installed extensions until the next logout | Folded into the logout the new build already requires; `harbor about` shows the installed vs declared version |
+| `shell-version: ["51"]` silently disables the suite on GNOME 52 | `harbor about` warns when the running major is absent from the declared list; the `harbor release` flow makes the bump a one-liner |
+| Epoch is Windows and cannot build the Linux artefacts | Excluded from the build plan; documented in §7 |
+| `~/.ooda-cache` (301M) cannot be relocated — the path is compiled into `ooda` | `ooda clean` in the housekeeping step; no symlink workaround (forbidden) |
+| Six parallel PRs × CI could be a lot of noise | One PR per repo, each small and single-purpose, in the order of §11 G6 — **done: 5 extension PRs + 1 harbor PR, all green** |
+
+---
+
+## 14. Unresolved decisions (recorded, not blocking)
+
+1. **Repo/binary name for the Rust CLI.** The plan proposes `studio2201/harbor` (binary `harbor`),
+   chosen to match the org's thematic naming and to avoid colliding with the existing
+   `studio2201/cli`. Rename before the first commit if a different name is preferred.
+2. **Whether the integer-version scheme should be `major*100 + minor*10 + patch`.** It is
+   monotone within a major and human-checkable, but `2.10.0` → `300` jumps past `2.9.9` → `299`
+   correctly, while `3.0.0` → `300` **collides** with `2.10.0`. If that matters, use a plain
+   monotonic counter instead (e.g. `240`, `241`, …) with the mapping kept in `CHANGES.md`.
+3. **Whether to also drop GNOME 45–50 code** beyond the metadata floor. The floor change is
+   mechanical; the code cleanup should be driven by an audit rather than assumed, so it is a
+   separate, later task.
+4. **Whether `ooda`'s cache can be relocated at all.** No env knob was found in the binary's
+   strings; `ooda clean` is the only lever. A patch to `ooda` would be an upstream openOODA
+   change, out of scope here.
+5. **The `studio2201` CLI itself is not installed on blackbird** (`studio2201/cli` v0.1.13, Rust).
+   `harbor` should decide whether to depend on it, shell out to it, or stay independent —
+   recommendation: stay independent, and offer `harbor check` as a thin wrapper later.
+6. **Whether to open a GitHub issue on `studio2201/kelp` for the border leak.** The repo has no
+   issues at all (`gh issue list --repo studio2201/kelp --state all` → `[]`), so the defect has
+   never been reported. Recommendation: file it **after** the fix lands, so the issue carries a
+   reproduction and a verified fix reference. Either way, the o-tiling upstream posts
+   ([#148](https://github.com/oliwebd/o-tiling/issues/148),
+   [#149](https://github.com/oliwebd/o-tiling/issues/149),
+   [#105](https://github.com/oliwebd/o-tiling/issues/105),
+   [#50](https://github.com/oliwebd/o-tiling/issues/50)) stay **open**.
+7. ~~**Whether Tide's own launcher ring should be suppressed while kelp's hint marks the
+   launcher.**~~ — **CLOSED, 2026-12-05.** Tide was **removed at the user's instruction**
+   (§0.2): the extension, its local checkout, its dconf entry, its registry slot, its
+   `SUITE_COLOR_TARGETS` entry and its prefs subtitle are all gone, and the GitHub repository
+   was deleted. There is no launcher ring left to suppress and no `launcher_dialog.js` left to
+   change. The question is moot.
+8. **The deferred work, recorded so it is not lost — Rust (Workstream F) and the remaining
+   openOODA rungs.** Both are **deferred by explicit user instruction** ("no rust or ooda
+   refactor yet"), and neither is abandoned: §10 F1 is kept as a design record with its path
+   and import closure corrected, and §0.3 records the measured gap for the rungs. When they
+   are taken up: the rungs belong in **`harbor verify`** (Rust), not in the per-repo JS suites
+   — `kelp`'s `tests/test_refusal.js` is already at 253 of 256 lines — and kelp's
+   ≤16-fns/file rung needs a **structural decision** (605 functions against a 512-function
+   budget at the 32-page cap), not a mechanical split. See §0.3 and the §12 rows `F` and
+   `F-open`.
