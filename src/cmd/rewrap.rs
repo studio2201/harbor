@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::cmd::CmdError;
-use crate::core::suite::{self, Extension};
+use crate::core::suite;
 use crate::core::wrap::{wrap_text, LIMIT};
 use crate::theme;
 
