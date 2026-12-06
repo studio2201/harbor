@@ -122,13 +122,6 @@ fn parse_raw(raw: &str) -> Result<Value, String> {
     }
 }
 
-/// Write a value as compact JSON text.
-pub fn to_compact(value: &Value) -> String {
-    let mut out = String::new();
-    write_value(&mut out, value, 0, 0);
-    out
-}
-
 /// Write a value as indented JSON text.
 pub fn to_pretty(value: &Value, indent: usize) -> String {
     let mut out = String::new();
