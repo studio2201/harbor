@@ -1,3 +1,16 @@
+## [0.2.14] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.7 records the root cause of the arrow gestures that died between rebuilds:
+  GNOME 51's `toggle-tiled-left`/`toggle-tiled-right` builtins own `<Super>Left` and
+  `<Super>Right`, and Mutter keeps one binding per (keycode, modifier), so the two fight
+  over one slot and the winner flips on every rebuild.
+- `PLAN.md` — the mechanism read from the Mutter 51 sources and the live A/B that isolates
+  it: 10 presses and 6 log lines with the stock chords present, 10 of 10 with them cleared,
+  across three table rebuilds.
+- `PLAN.md` — the 28-stroke collision sweep across the three stock keybinding schemas, and
+  the record that the stock chords and the user's `hint-color-rgba` were put back.
+
 ## [0.2.13] — 2026-12-06
 
 ### Changed

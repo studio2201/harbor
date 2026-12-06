@@ -44,7 +44,15 @@ decision**: the Seahorse move gesture must keep the selection on the **window th
 and kelp **`v2.8.2`** flips it. The same cycle settled the two follow-up questions the live
 check raised — the stock `maximize` / `unmaximize` accelerators are now suppressed while
 kelp is enabled and restored when it stops (kelp **`v2.8.3`**), and the Seahorse strip now
-**slides** its band instead of re-fitting it (kelp **`v2.8.4`**).
+**slides** its band instead of re-fitting it (kelp **`v2.8.4>`**).
+
+A third cycle (2026-12-06, evening) settled the **focus gestures that died between
+rebuilds**: GNOME 51 gave Mutter the builtins `toggle-tiled-left` and `toggle-tiled-right` on
+plain `<Super>Left` and `<Super>Right` — the chords kelp moves the focus with — and Mutter
+keeps one binding per (keycode, modifier), so the two fight over one slot and the winner flips
+on every rebuild. kelp **`v2.8.6>`** claims **every chord it owns** from the three stock
+keybinding schemas and gives them back when it is disabled. **§15.7** records the mechanism,
+the live A/B and the fix.
 
 **Install audit (2026-12-06, after the ladder release and a reboot):** all five extensions are
 installed at the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal
@@ -2068,3 +2076,79 @@ edge.
 **Nothing was left behind.** The injected keyboard is gone (`grep -c kelp-live-check` over
 `/sys/class/input/event*/device/name` prints 0), and the seven stock accelerators read back
 exactly as they were before the experiment.
+
+---
+
+## 15.7 The arrow gestures that died between rebuilds — kelp 2.8.6 (2026-12-06)
+
+**The symptom.** After the reboot the live check against kelp 2.8.5 showed that
+`Super+Right` never reached kelp — no log line at all — while `Super+Left` always did. The
+move gesture, the focus up/down and the strip all behaved. The asymmetry was the interesting
+part: the same chord on the other side of the keyboard worked every time.
+
+**What the journal said.** Every mode switch since the boot is followed by a burst of Mutter's
+own warning:
+
+    Overwriting existing binding of keysym ff53 with keysym ff53 (keycode 72).
+
+`ff53` is the Right keysym and `0x72` is the X11 keycode 114 — the right arrow. The same
+warning appears for `ff51` (Left), `ff52` (Up), `ff54` (Down) and for the letters kelp
+binds. The warnings are not the fault; they are the *symptom* of two bindings wanting one
+accelerator.
+
+**Where the winner is decided.** Read from the Mutter 51 sources:
+
+- `src/core/keybindings.c:221` — `key_combo_key()` is `(keycode << 16) | mask`: **one
+  binding per (keycode, modifier)**.
+- `src/core/keybindings.c:591` — `index_binding()` looks the key up and, when it is taken,
+  warns and **replaces** the entry. The last one indexed wins.
+- `src/core/keybindings.c:909` — `rebuild_key_binding_table()` re-indexes **everything**
+  from the preferences, and `meta_prefs_get_keybindings()` returns the prefs **hash table's**
+  values. The order of a hash table is not the order of insertion, so the winner can change
+  between two rebuilds of the same table.
+- The rebuild is triggered by `queue_changed(META_PREF_KEYBINDINGS)`, which every
+  `meta_prefs_add_keybinding()` and `meta_prefs_remove_keybinding()` raises — **and kelp
+  re-registers its bindings on every mode switch**.
+
+**Who took the chord.** GNOME 51 gave Mutter two new builtins, in `org.gnome.mutter.keybindings`:
+
+    toggle-tiled-left   ['<Super>Left']
+    toggle-tiled-right  ['<Super>Right']
+
+Those are exactly kelp's `focus-left` and `focus-right` chords. The stock workspace switches
+collide too: `switch-to-workspace-left` holds `<Super><Control>Left`, which is kelp's
+`<Primary><Super>Left` (Mutter reads `<Primary>` as `<Control>`), and `move-to-workspace-*`
+holds `<Super><Shift><Control>Right`, which is kelp's `<Super><Shift><Primary>Right`. A
+measured sweep of the three stock schemas against kelp's own chords found **28 colliding
+strokes in 14 stock keys** — and the 2.8.5 claim map covered 7 of them.
+
+**The A/B, in the live session.** The two stock chords were cleared by hand and the check was
+run again, with two mode switches (two table rebuilds) in each phase:
+
+| phase | `toggle-tiled-*` | presses | kelp log lines |
+|---|---|---|---|
+| A | present | 10 | 6 — and after the first rebuild **both** arrows went dead |
+| B | cleared | 10 | 10 — every press logged, across all three rebuilds |
+
+**The fix (kelp v2.8.6).** kelp now claims **every chord it owns** from the three stock
+keybinding schemas — `org.gnome.desktop.wm.keybindings`, `org.gnome.mutter.keybindings` and
+`org.gnome.shell.keybindings` — and writes the originals back when it is disabled. Only the
+colliding strokes are taken; the rest of each stock key stays. The snapshot is nested by
+schema now, and the old flat snapshot is read as the desktop window bindings, so the
+accelerators 2.8.3 suppressed are still restored.
+
+**Why the claim is a table and not a scan.** The ladder caps a repo at **32 pages** and a
+page at **256 lines**; kelp was already at 32 pages, so the code could not live in a page of
+its own. The map is therefore a literal of the stock keys that can hold a kelp chord, and the
+teeth are a **verification against the real schemas**: 28 colliding strokes, **0 uncovered**,
+against **21 uncovered** for the 2.8.5 map.
+
+**What was left behind.** Nothing. The two stock chords were written back to
+`['<Super>Left']` and `['<Super>Right']`, and the user's `hint-color-rgba` — which had
+drifted to the schema default red — was put back to `rgba(46, 194, 126, 1)`.
+
+**What still needs the user.** kelp v2.8.6 has to be loaded, and a GNOME Shell extension
+cannot be reloaded in place: the session has to be restarted. After the logout the same three
+gestures should be repeated — `Super+Left`/`Super+Right` must move the focus every time,
+`Super+Up`/`Super+Down` must do nothing at all in Seahorse, and the band must slide rather
+than re-fit when the focus crosses the viewport edge.
