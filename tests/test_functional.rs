@@ -38,7 +38,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn about_prints_six_extensions() {
+fn about_prints_five_extensions() {
     let out = harbor().arg("about").output().expect("run harbor about");
     assert!(out.status.success(), "harbor about failed");
     let text = String::from_utf8_lossy(&out.stdout);

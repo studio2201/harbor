@@ -136,8 +136,8 @@ fn ladder(repo: &Path) -> Vec<String> {
             ));
         }
     }
-    for page in pages {
-        let text = match std::fs::read_to_string(&page) {
+    for page in &pages {
+        let text = match std::fs::read_to_string(page) {
             Ok(text) => text,
             Err(err) => {
                 problems.push(format!("{}: {}", page.display(), err));
@@ -166,6 +166,7 @@ fn ladder(repo: &Path) -> Vec<String> {
             }
         }
     }
+    problems.extend(crate::core::ladder::check(repo, &pages));
     let tests = match std::fs::read_dir(repo.join("tests")) {
         Ok(entries) => entries.filter_map(|e| e.ok()).count(),
         Err(_) => 0,

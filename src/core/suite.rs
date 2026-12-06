@@ -20,7 +20,7 @@ pub const SUITE: [Extension; 5] = [
     Extension {
         name: "kelp",
         uuid: "kelp@studio2201.github.io",
-        repo: "kelp",
+        repo: "studio2201/kelp",
     },
     Extension {
         name: "reef",

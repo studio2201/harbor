@@ -12,7 +12,7 @@ ladder, report drift across the repositories, and bump a version together with i
 export RUSTUP_HOME="$HOME/.local/share/rustup"
 export CARGO_HOME="$HOME/.local/share/cargo"
 export PATH="$HOME/.local/share/rust/bin:$PATH"
-cd ~/projects/harbor
+cd ~/projects/studio2201/harbor
 cargo build --release
 mkdir -p "$HOME/.local/share/harbor/bin"
 cp target/release/harbor "$HOME/.local/share/harbor/bin/harbor"
@@ -27,7 +27,7 @@ No symlinks and no hardlinks: the toolchain lives in `~/.local/share/rust`, neve
 |---|---|
 | `harbor about` | The suite inventory: uuid, repo, branch, versions, install state, and a warning when the running GNOME Shell is not in the declared `shell-version`. |
 | `harbor feedback <ext> <title> [body]` | Files a report against the right extension repository with `gh`. |
-| `harbor verify [ext]` | Runs every GJS test file of a repository, then the shape ladder: page count, line length, file length, directory density, test files and root entries. |
+| `harbor verify [ext]` | Runs every GJS test file of a repository, then the shape ladder: page count, line length, file length, directory density, test files, root entries, link count, parameters per function, functions per page, identifier length and code lines per function. |
 | `harbor pack [ext]` | Packs an extension with the flags CI uses, including the `--extra-source` directories that carry the code. |
 | `harbor install [ext]` | Unpacks a packed extension into `~/.local/share/gnome-shell/extensions/`, compiles the schemas and moves the extension onto the enabled list. |
 | `harbor sync [ext]` | Fetches every repository and reports the branch, the drift against `origin/main` and the state of the working tree. |
@@ -46,7 +46,7 @@ metadata it ships.
 
 | Variable | Meaning |
 |---|---|
-| `HARBOR_PROJECTS` | The directory that holds the extension repositories. Defaults to `~/projects`. |
+| `HARBOR_PROJECTS` | The directory that holds the extension repositories. Defaults to `~/projects`. The repositories live under `<root>/<org>/<repo>`, so `HARBOR_PROJECTS=~/Projects` finds `~/Projects/studio2201/coral`. |
 | `NO_COLOR` | Disables the coloured output. |
 
 ## Tests
