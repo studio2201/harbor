@@ -33,7 +33,8 @@ still described a pre-anatomy `extension/` tree and a 200 character line limit.
 
 **Second release cycle, 2026-12-06 (evening):** every repo was swept for **dead entry
 points** and released again — harbor `v0.2.7`, coral `v1.8.1`, reef `v1.7.2`, seabed
-`v1.9.2`, shoal `v1.7.2`, kelp `v2.7.2` — and kelp then shipped **`v2.8.0`** carrying the
+`v1.9.2`, shoal `v1.7.2`, kelp `v2.7.2` — and kelp then shipped **`v2.8.0`** and
+**`v2.8.1`** carrying the
 Seahorse arrow-key fix the user reported (*"super plus arrow key should move current
 selected window, but instead it was keeping the same window selected and moving it"*).
 The sweep found a **live runtime defect** in seabed (a missing import) and **16 dead
@@ -1619,7 +1620,7 @@ Two limits, stated rather than hidden:
   `resource:///org/gnome/shell/ui/main.js`, and a standalone `gjs` resolves neither the
   Shell's resource bundle nor `gi://Meta` (its typelib is not installed outside the Shell).
   The S1 fix is therefore tested through the core helper `resolve_target`, and the shell's
-  own wiring is held by a source assertion on `controller_workspace.js`.
+  own wiring is held by source assertions on `controller_workspace.js` and `modal_tiler.js`.
 - **The round-trip test asserts the mechanism the fix guarantees** — that
   `ordered_tilable_windows` does not hoist the focused window — not a full Octopus layout,
   which would need a complete fake extension. The geometry was checked by hand instead:
@@ -1628,7 +1629,7 @@ Two limits, stated rather than hidden:
 
 ### 15.5 The live check is still open
 
-kelp `v2.8.0` is published and installed, but **GNOME Shell caches an extension's modules
+kelp `v2.8.1` is published and installed, but **GNOME Shell caches an extension's modules
 for the life of the process** — `gnome-extensions info` keeps reporting the previous
 versions until the next logout. After the restart, press `Super+Arrow` in Seahorse and read
 the journal line: `[kelp] seahorse focus delta=…` for a focus step, `[kelp] seahorse move

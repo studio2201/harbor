@@ -4,6 +4,14 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.9] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15 names kelp `v2.8.1` (the guard that pins the Seahorse focus and
+  management-move wiring, so a later edit cannot drop the `resolve_target()` call)
+  rather than `v2.8.0`, and records that the guard covers `modal_tiler.js` as well as
+  `controller_workspace.js`.
+
 ## [0.2.8] — 2026-12-06
 
 ### Changed
