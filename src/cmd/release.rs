@@ -59,8 +59,11 @@ fn changelog(name: &str, version: &str) -> Result<(), String> {
         }
         fs::write(&path, out).map_err(|e| e.to_string())?;
     } else {
-        let title = format!("# Changelog — {}\n\n", name);
-        fs::write(&path, format!("{}{}", title, header)).map_err(|e| e.to_string())?;
+        // A repository without a changelog keeps its root within the ladder;
+        // the release notes come from the GitHub release instead.
+        println!("{}", theme::note("no CHANGES.md here; the release notes come from the GitHub release"));
+        println!("{}", theme::note(&format!("changelog entry for {} {}:", name, version)));
+        println!("{}", header.trim_end());
     }
     Ok(())
 }

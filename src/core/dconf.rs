@@ -19,14 +19,20 @@ pub fn read_list(path: &str) -> Vec<String> {
 /// Write a string list to dconf.
 pub fn write_list(path: &str, values: &[String]) -> Result<(), String> {
     let list = format_list(values);
-    let status = Command::new("dconf")
+    let out = Command::new("dconf")
         .args(["write", path, &list])
-        .status()
+        .output()
         .map_err(|e| format!("dconf write {}: {}", path, e))?;
-    if status.success() {
+    if out.status.success() {
         Ok(())
     } else {
-        Err(format!("dconf write {} failed", path))
+        let err = String::from_utf8_lossy(&out.stderr);
+        let reason = err
+            .lines()
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or("failed")
+            .trim();
+        Err(format!("dconf write {} {}: {}", path, list, reason))
     }
 }
 
@@ -58,6 +64,10 @@ pub fn parse_list(text: &str) -> Vec<String> {
 
 /// Format a string list the way dconf expects it.
 pub fn format_list(values: &[String]) -> String {
+    if values.is_empty() {
+        // dconf cannot infer the type of a bare empty list.
+        return "@as []".to_string();
+    }
     let items: Vec<String> = values.iter().map(|value| format!("'{}'", value)).collect();
     format!("[{}]", items.join(", "))
 }
