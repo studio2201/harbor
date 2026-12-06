@@ -4,6 +4,7 @@ pub mod feedback;
 pub mod install;
 pub mod pack;
 pub mod release;
+pub mod rewrap;
 pub mod sync;
 pub mod verify;
 
@@ -69,6 +70,7 @@ pub fn dispatch(args: &[String]) -> Result<i32, CmdError> {
         "install" => install::run(rest),
         "sync" => sync::run(rest),
         "release" => release::run(rest),
+        "rewrap" => rewrap::run(rest),
         "help" | "--help" | "-h" => {
             println!("{}", HELP);
             Ok(0)

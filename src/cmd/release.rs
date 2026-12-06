@@ -61,8 +61,14 @@ fn changelog(name: &str, version: &str) -> Result<(), String> {
     } else {
         // A repository without a changelog keeps its root within the ladder;
         // the release notes come from the GitHub release instead.
-        println!("{}", theme::note("no CHANGES.md here; the release notes come from the GitHub release"));
-        println!("{}", theme::note(&format!("changelog entry for {} {}:", name, version)));
+        println!(
+            "{}",
+            theme::note("no CHANGES.md here; the release notes come from the GitHub release")
+        );
+        println!(
+            "{}",
+            theme::note(&format!("changelog entry for {} {}:", name, version))
+        );
         println!("{}", header.trim_end());
     }
     Ok(())

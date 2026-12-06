@@ -140,3 +140,55 @@ fn json_parsing_fails_closed() {
         "a valid document must parse"
     );
 }
+
+#[test]
+fn the_wrapper_leaves_short_lines_alone() {
+    let text = "const a = 1;\nconst b = 2;\n";
+    assert_eq!(harbor_cli::core::wrap::wrap_text(text, 128), text);
+}
+
+#[test]
+fn the_wrapper_breaks_a_long_call_at_a_comma() {
+    let text =
+        "    const value = someFunction(alpha, beta, gamma, delta, epsilon, zeta, eta, theta);\n";
+    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    for line in wrapped.lines() {
+        assert!(line.chars().count() <= 60, "line too long: {}", line);
+    }
+    assert!(
+        wrapped.contains("someFunction(alpha,"),
+        "the call must stay intact"
+    );
+    assert!(wrapped.contains("theta);"), "the call must end intact");
+}
+
+#[test]
+fn the_wrapper_never_breaks_inside_a_string() {
+    let text = "    const value = someFunction('a, b, c, d, e, f, g, h, i, j, k, l, m, n, o');\n";
+    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    assert!(
+        wrapped.contains("'a, b, c, d, e, f, g, h, i, j, k, l, m, n, o'"),
+        "the string must stay whole: {}",
+        wrapped
+    );
+}
+
+#[test]
+fn the_wrapper_breaks_after_two_operators_only() {
+    let text = "    const value = firstCondition && secondCondition && thirdCondition && fourth;\n";
+    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    for line in wrapped.lines() {
+        assert!(line.chars().count() <= 60, "line too long: {}", line);
+    }
+    assert!(!wrapped.contains("& &"), "the operator must stay whole");
+}
+
+#[test]
+fn the_wrapper_leaves_a_line_it_cannot_break() {
+    let text = "    const value = 'a string that simply cannot be broken without changing it';\n";
+    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    assert_eq!(
+        wrapped, text,
+        "a line with no safe break must stay as it is"
+    );
+}
