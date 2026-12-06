@@ -1,6 +1,6 @@
 [package]
 name = "harbor"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2021"
 publish = false
 description = "Suite CLI for the studio2201 GNOME extensions: pack, install, verify, sync, release"

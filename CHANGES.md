@@ -4,6 +4,14 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.7] — 2026-12-06
+
+### Removed
+- `to_compact` in `src/core/json.rs` and `in_home` in `src/core/suite.rs` — both
+  were published from the library, but nothing in `src/` or `tests/` ever called
+  them. Their helpers stay: `write_value` is still used by `to_pretty`, and
+  `home` is still used by `projects_root` and `ext_dir`.
+
 ## [0.2.6] — 2026-12-06
 
 ### Changed
