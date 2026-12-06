@@ -36,6 +36,11 @@ fn install(ext: &Extension) -> Result<std::path::PathBuf, String> {
         return Err(format!("no packed zip at {}", zip.display()));
     }
     let dir = suite::installed_dir(ext);
+    // A stale file from an older layout would shadow the new one, so the
+    // directory is emptied before the archive is unpacked.
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+    }
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let out = Command::new("unzip")
         .arg("-o")
