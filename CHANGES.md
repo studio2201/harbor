@@ -4,6 +4,16 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.8] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15 records the 2026-12-06 evening cycle: the dead entry-point
+  sweep across all six repos, the two decisions the evidence changed (seabed's
+  `find_open_file_manager_target_at` keeps its export because
+  `shell/desktop/desktop_dnd.js` called it without importing it, and kelp's 16
+  extra dead exports), the kelp Seahorse arrow-key fix (S1-S5) with its regression
+  coverage and its two stated limits, and the live check that is still open.
+
 ## [0.2.7] — 2026-12-06
 
 ### Removed

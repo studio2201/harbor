@@ -31,6 +31,14 @@ regex-literal fix in the lexer) and `v0.2.4` (the projects root follows the tree
 the suite). Every repo's `AGENTS.md` was corrected against the repository it describes — it
 still described a pre-anatomy `extension/` tree and a 200 character line limit.
 
+**Second release cycle, 2026-12-06 (evening):** every repo was swept for **dead entry
+points** and released again — harbor `v0.2.7`, coral `v1.8.1`, reef `v1.7.2`, seabed
+`v1.9.2`, shoal `v1.7.2`, kelp `v2.7.2` — and kelp then shipped **`v2.8.0`** carrying the
+Seahorse arrow-key fix the user reported (*"super plus arrow key should move current
+selected window, but instead it was keeping the same window selected and moving it"*).
+The sweep found a **live runtime defect** in seabed (a missing import) and **16 dead
+exports** in kelp that the earlier static pass had missed. **§15** records the whole cycle.
+
 **Install audit (2026-12-06, after the ladder release and a reboot):** all five extensions are
 installed at the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal
 1.7.1), each with `"shell-version": ["51"]`; the installed trees are **byte-identical to the
@@ -1496,3 +1504,133 @@ which is still pending on the `delete_repo` OAuth scope (§0.2).
    ≤16-fns/file rung needs a **structural decision** (605 functions against a 512-function
    budget at the 32-page cap), not a mechanical split. See §0.3 and the §12 rows `F` and
    `F-open`.
+
+---
+
+## 15. The 2026-12-06 evening cycle — dead entry points, and the kelp Seahorse arrow-key defect
+
+Two jobs ran as one cycle: a **dead entry-point hunt** across all six repos, and the
+**Seahorse arrow-key fix** the user reported. The approved plan for the cycle is the
+28 KB design record; this section is its outcome. Two decisions in it were **changed by
+the evidence** and are flagged below.
+
+### 15.1 Part A — the dead entry points
+
+An *entry point* is a symbol exported from a module so that other modules can reach it.
+Three kinds are removable:
+
+1. an `export` keyword that **no other module in the repo imports** — the function itself
+   stays and keeps its name;
+2. a whole **alias or re-export line** whose target already has a live owner elsewhere —
+   the line is deleted outright;
+3. in harbor (Rust): a `pub fn` that nothing in `src/` or `tests/` calls.
+
+**The sweep.** `~/.local/state/mcode/export_sweep2.py` walks the import graph and resolves
+named imports, aliased imports, **namespace imports** (`import * as Geom from './rectangle.js'`)
+and **re-export chains** (`export { a } from './b.js'`), with strings, comments and regular
+expression literals masked before anything is measured. An earlier, simpler sweep that did
+not resolve namespace imports reported dozens of false positives and was discarded; the
+replacement is validated by the fact that it reports **0** for coral, reef and seabed after
+their cleanup, and exactly one symbol for shoal.
+
+| repo | version | what went |
+|---|---|---|
+| harbor | `v0.2.7` | `src/core/json.rs` `to_compact` and `src/core/suite.rs` `in_home` — both `pub fn`s **deleted**; nothing calls them |
+| coral | `v1.8.1` | `resolve_item_id`, `resolve_item_name` (`core/grid/grid_sorter.js`); `FOLDER_CHILD_SCHEMA`, `FOLDER_BASE_PATH`, `read_existing_folders` (`shell/grid/folder_sorter.js`) |
+| reef | `v1.7.2` | `compute_barrier_coords` (`shell/dock/edge_pressure.js`) and the dead re-export line `export { is_shared_monitor_edge };` — the symbol **keeps** its export in `core/ui/dock_style.js`, where both reef suites import it |
+| seabed | `v1.9.2` | `compute_grid_metrics`, `slot_to_pixel`; `create_new_desktop_folder`, `empty_trash_async`, `open_terminal_in_dir`; `MAX_VOLUMES`; `make_spin_row` from the `prefs_pages.js` barrel |
+| shoal | `v1.7.2` | `strip_mnemonic_underscores` (`shell/tray/dbus_menu.js`) |
+| kelp | `v2.7.2` | 34 `export` keywords, 6 dead re-export lines, and 2 imports that existed only to feed those lines |
+
+Every repo went through the same gates before its push: `make build`, the functional suite,
+the refusal suite and `harbor verify`. After the cleanup the sweep reports **0**
+externally-unused exports in all five extension repos.
+
+### 15.2 Two deviations from the approved plan — both forced by the evidence
+
+**1. seabed: `find_open_file_manager_target_at` keeps its export.** The approved plan listed
+it as a dead export to drop. It is not dead — `shell/desktop/desktop_dnd.js` calls it at
+lines 36 and 43 and **never imported it**, and nothing assigns it globally. Dragging a
+seabed desktop icon over a file-manager window therefore raised
+`ReferenceError: find_open_file_manager_target_at is not defined`. The export was kept and
+the missing import added. This was a **live runtime defect**, not dead code.
+
+**2. kelp: 16 exports beyond the approved list were also removed.** The approved list came
+from a static pass that was not import-graph aware; the sweep found 16 further symbols that
+no module imports — `events.js`: `OK`, `Error`, `WindowEvent`, `global`, `window_event`,
+`get_log_level`, `info`; `world.js`: `Tiled`, `Blocked`, `entity_new`, `Storage`;
+`rectangle.js`: `orientation_as_str`, `point_at`, `distance`, `directional_distance`,
+`window_distance`. They satisfy the plan's own rule, so the rule was applied to the whole
+set. Nine of them (`global`, `window_event`, `get_log_level`, `WindowEvent`, `Tiled`,
+`Blocked`, `orientation_as_str`, `current_monitor`, `info`) are now module-private and
+unreferenced: the plan's rule keeps the function and its name, so they stay, and a later
+pass may delete them outright.
+
+### 15.3 Part B — the kelp Seahorse arrow-key defect
+
+The report: *"super plus arrow key should move current selected window, but instead it was
+keeping the same window selected and moving it"* — **Seahorse only**.
+
+**What was cleared, and therefore not changed:** the Seahorse layout arithmetic is correct
+(the visible columns sum exactly to the available width, the last column absorbs the
+remainder, the scroll clamps to `n - max_vis`, the peek gutters are symmetric); all 19
+keybinding names exist in the schema; the user's dconf holds only five non-accelerator
+overrides; `Super+L` does not collide with the lock screen; the installed tree is current.
+
+**The load-bearing clearance:** the plain `Super+Arrow` **focus** path *does* change the
+selection — `focus_step` → `target.activate(ext, true); ext.on_focused(target);` was probed
+end to end. So the reported shape cannot come from the focus path; it comes from a path that
+**moves** a window. Exactly three such paths exist, and all three are fixed below.
+
+| id | defect | fix |
+|---|---|---|
+| **S1** | the management-mode arrows moved the entity **captured at `enter()`**, so the selection stayed on the original window | `ModalTiler.move` and `ModalTiler.resize` resolve the target from the **live** focus and fall back to the captured entity only when nothing is focused. The resolution lives in the core (`resolve_target`) so it is testable headlessly |
+| **S2** | `SeahorseTiler.move_step` re-activated **the window it moved**, so the selection followed the window instead of the column | it now keeps the selection at the same **column index** and activates the window that took the moved window's place — the list-editor model |
+| **S3** | `focus_up` / `focus_down` and the up/down arms of `move_global` were aliased onto the strip axis, so four arrow keys collapsed to two and *down* scrolled sideways | they are **inert in Seahorse**. The direction policy moved into the core (`strip_delta`, `focus_in_strip`, `move_in_strip`), so the shell only dispatches and cannot drift between modes |
+| **S4** | `ordered_tilable_windows` hoisted the focused window to the front of the insertion order, which made it the Octopus root and the leftmost column, so a Seahorse → Octopus → Seahorse round trip changed the column order | the hoist is **gone**. The function moved to `core/engine/tilers.js` so the test can import it |
+
+**S5 — instrumentation.** The Seahorse engine logged nothing; the journal showed only
+`window create` lines even at `log-level=4`. It now emits `log.debug` lines naming the
+binding, the delta, the strip, the resolved target and — for the management-mode path —
+**whether the target came from the live focus or from the entity captured at `enter()`**.
+
+**The "100% full-width" wording.** This was a **doc** mismatch, not broken geometry: a
+full-width column still reserves the peek gutter (8 px + 6 px) and the outer gap (6 px), so
+with four columns it is 1894 of 1920 (98.6 %). The README now says *"full-width (minus the
+peek gutter and outer gap)"*; the geometry is untouched, because the peek sliver is the
+only affordance for reaching the hidden neighbours.
+
+### 15.4 The regression coverage, and its two honest limits
+
+`kelp/tests/test_functional.js` gains the planned coverage: the live focus wins over the
+captured entity, the move gesture selects the vacated column, up and down are inert while
+left and right move the selection, a mode switch does not hoist the focused window, and a
+lone column takes the whole work area. The file was **compressed by 12 lines** to make room
+— it was at 254 of the 256-line ceiling, and blank-line removal plus tighter assertions
+freed the space. The refusal suite is untouched apart from the version string.
+
+The tests were checked for teeth: restoring the old `move_step` fails the suite with
+`Verification failed: S2 the vacated column wins`, and restoring the old up/down aliasing
+fails it with `Verification failed: S3 up/down inert`.
+
+Two limits, stated rather than hidden:
+
+- **`ModalTiler` cannot be imported by the headless suite** — it imports
+  `resource:///org/gnome/shell/ui/main.js`, and a standalone `gjs` resolves neither the
+  Shell's resource bundle nor `gi://Meta` (its typelib is not installed outside the Shell).
+  The S1 fix is therefore tested through the core helper `resolve_target`, and the shell's
+  own wiring is held by a source assertion on `controller_workspace.js`.
+- **The round-trip test asserts the mechanism the fix guarantees** — that
+  `ordered_tilable_windows` does not hoist the focused window — not a full Octopus layout,
+  which would need a complete fake extension. The geometry was checked by hand instead:
+  `largest_window_on` breaks an area tie toward the *right* leaf, so the third window lands
+  under the second and the geometric order of the Octopus layout is the insertion order.
+
+### 15.5 The live check is still open
+
+kelp `v2.8.0` is published and installed, but **GNOME Shell caches an extension's modules
+for the life of the process** — `gnome-extensions info` keeps reporting the previous
+versions until the next logout. After the restart, press `Super+Arrow` in Seahorse and read
+the journal line: `[kelp] seahorse focus delta=…` for a focus step, `[kelp] seahorse move
+delta=…` for the move gesture. If the symptom survives, that line names the path that ran
+and this plan is amended before any further change.
