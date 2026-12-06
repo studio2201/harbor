@@ -44,7 +44,11 @@ pub fn mask(source: &str) -> String {
     let mut last_word = String::new();
     while i < chars.len() {
         let c = chars[i];
-        let next = if i + 1 < chars.len() { chars[i + 1] } else { '\0' };
+        let next = if i + 1 < chars.len() {
+            chars[i + 1]
+        } else {
+            '\0'
+        };
         if c == '/' && next == '/' {
             while i < chars.len() && chars[i] != '\n' {
                 out.push(' ');
