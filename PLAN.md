@@ -20,12 +20,28 @@ and restated here.
 | **C** — build-host roles | **defined** | §7 — ringmaster, spotlight, zebes (epoch excluded: Windows) |
 | **D** — `studio2201/harbor`, the Rust suite CLI | **shipped** | `harbor verify` green for all five; binary at `~/.local/share/harbor/bin/harbor` |
 | **E** — ladder conformance + the ooda repo anatomy | **shipped** | every repo on the anatomy: 8-entry root, `core/` + `shell/` + `tests/`, `metadata.json` at the root |
-| **G** — release mechanics | **run end-to-end, five times** | §11 G6 |
+| **G** — release mechanics | **run end-to-end, six times** | §11 G6 |
 
-**Install audit (2026-12-05, after the reboot):** all five extensions **ACTIVE** at the
-released versions; the installed trees are **byte-identical** to the published release zips;
-**0 symlinks and 0 hardlinks** across the 119 installed files; dconf has 5 enabled / 0
-disabled; the journal shows **0** extension errors.
+**Release cycle, 2026-12-06:** all five extensions were refactored onto the ladder, merged
+through PR #6 in each repo, re-versioned and released — coral `v1.8.0` (180), kelp `v2.7.0`
+(270; the settings key `mouse-cursor-follow` replaces
+`mouse-cursor-follows-active-window`), reef `v1.7.0` (170), seabed `v1.9.0` (190), shoal
+`v1.7.0` (170). `harbor` was released as `v0.2.0` (the missing rungs) and `v0.2.1` (the
+regex-literal fix in the lexer). Every repo's `AGENTS.md` was corrected against the
+repository it describes — it still described a pre-anatomy `extension/` tree and a 200
+character line limit.
+
+**Install audit (2026-12-06, after the ladder release):** all five extensions are installed at
+the new versions (coral 1.8.0, kelp 2.7.0, reef 1.7.0, seabed 1.9.0, shoal 1.7.0), each with
+`"shell-version": ["51"]`; the installed trees are **byte-identical to the published release
+zips** (checked by unpacking each published zip and diffing it against the installed tree);
+**0 symlinks and 0 hardlinks** across the 130 installed files; dconf has **5 enabled / 0
+disabled**; the journal shows **0** extension errors.
+
+**The running shell still loads the old code.** GNOME Shell caches an extension's modules
+for the life of the process, so `gnome-extensions info` reports the previous versions until
+the next logout. The files on disk are the new ones; the session has to be restarted before
+the new code runs.
 
 `harbor verify` was re-run for all five repos on 2026-12-05 and is **green** for every one.
 
@@ -67,39 +83,53 @@ the tiler would have to be kept in sync forever; a bad `.so`/typelib takes the S
 load; and the hand-written `.gir` is a permanent second ABI. §12's acceptance row already
 allows *"or the spike is abandoned"*.
 
-**The remaining openOODA rungs are not enforced today.** `harbor verify` enforces rung 32
-(pages ≤ 32), rung 128 (≤128 chars/line), rung 256 (16..=256 lines/file), ≤8 visible entries
-per directory, ≤8 at the repo root, and the 2-file `tests/` suite. It does **not** enforce:
+**The rungs are enforced now — except rung 4.** `harbor verify` (v0.2.1) enforces rung 1
+(link count == 1), rung 2 (the 2-file `tests/` suite), rung 8 (≤8 parameters per function,
+≤8 visible entries per directory and at the repo root), rung 16 (16..=256 lines per file,
+≤16 functions per page), rung 32 (≤32 characters per identifier and per page filename, ≤32
+pages per repo), rung 64 (≤64 code lines per function) and rung 128 (≤128 characters per
+line). **Rung 4 — at most 4 levels of block nesting inside a function — is not enforced.**
+Measured cost of enforcing it: **59 files** across the five repos reach depth ≥4 (worst:
+seabed `shell/desktop/file_scanner.js` at **7**). It is left open deliberately — §9 E2 lists
+the ladder rules to enforce and rung 4 is not among them, and closing it is a fifth refactor
+round, not a gate.
 
-**The counting rule has to be stated, because the rule is the thing that is missing.** For
-the numbers below, a *function* is a top-level function declaration, a top-level arrow or
-function expression assigned to a `const`/`let`, or a class method at one indent level; a
-function's *length* is its code lines (blank and `//`-comment lines excluded), counted by
-brace matching.
+**The counting rule, stated.** A *function* is a **top-level** function declaration or a
+top-level function expression bound to a `const`/`let`. The `.oo` model has no methods, so
+class methods are not counted — that is the reading that makes rung 16 reachable at 32 pages.
+A function's *length* is its code lines (blank and comment-only lines excluded), counted by
+brace matching. Strings, comments and **regular-expression literals** are masked before
+anything is measured, so a long literal is never counted as a long identifier.
 
-| Rung | Rule | Measured gap, 2026-12-05 |
-|---|---|---|
-| 16 | ≤16 functions per file | **definition-dependent** — see below |
-| 64 | ≤64 code lines per function | **24** function bodies over the limit across the five repos; the longest is kelp's `tests/test_functional.js` → `verify_behavioral_suite()` at **192** code lines (coral's `verify_behavioral_and_gtk_suite()` is 141) |
-| 32 | ≤32 chars per identifier | 4 distinct names over (8 repo-instances): `verify_process_boundaries_and_invariants` (40, in every repo's refusal suite), `set_mouse_cursor_follows_active_window` (38), `mouse_cursor_follows_active_window` (34), `is_window_maximized_or_fullscreen` (33) |
-| 8 | ≤8 parameters per function | 2 signatures with more than 8 parameters: `tests/test_refusal.js` (9, kelp), `core/desktop/desktop_grid.js` (10, seabed) |
+| Rung | Rule | Gap before this cycle | Now |
+|---|---|---|---|
+| 1 | link count == 1 | **not gated at all** — measured by hand | gated ✓ |
+| 16 | ≤16 functions per page | kelp `core/engine/geom/rectangle.js` at **20** | 0 over ✓ |
+| 64 | ≤64 code lines per function | **24** bodies over the limit; the longest was kelp's `verify_behavioral_suite()` at **192** code lines | 0 over ✓ |
+| 32 | ≤32 chars per identifier | 4 names over: `verify_process_boundaries_and_invariants` (40), `set_mouse_cursor_follows_active_window` (38), `mouse_cursor_follows_active_window` (34), `is_window_maximized_or_fullscreen` (33) | 0 over ✓ |
+| 8 | ≤8 parameters per function | 2 signatures over: `tests/test_refusal.js` (9, kelp), `core/desktop/desktop_grid.js` (10, seabed) | 0 over ✓ |
 
-**The missing piece is the definition, not only the enforcement.** `ooda law` cannot check
+**Why the gates live in harbor and not in the per-repo suites.** `ooda law` cannot check
 JavaScript — pointed at any `.js` it reports `FILE_LAW` and stops, so it has no JS notion of
-"function per file". The JS reading of the rung has to be **ported into `harbor verify`**
-(Rust) before any of these can be a gate. That is also why they belong in `harbor verify` and
-not in the per-repo JS suites: `kelp/tests/test_refusal.js` is already at **253 of 256 lines**.
+"function per file". The JS reading of the rungs had to be **ported into `harbor verify`**
+(Rust). It also had to stay there: `kelp/tests/test_refusal.js` is at 253 of 256 lines.
 
-**Why kelp is the hard case.** Under the narrow reading (top-level function declarations only)
-exactly one kelp file is over the limit — `core/engine/geom/rectangle.js` (20) — and coral,
-reef, seabed and shoal are all clean. Under the natural reading for an object-oriented
-codebase (class methods counted), **18 kelp files are over 16**, and kelp is **structurally
-blocked**: it has **605 functions** against a budget of 32 pages × 16 = **512**, so even a
-perfectly even redistribution gives **18.9 functions per page**. kelp's 32 pages are already at
-the rung-32 cap, and a greedy pack of its code lines alone needs 31. Taking up the rung is
-therefore **not** a mechanical refactor for kelp: it needs a structural decision — raise
-kelp's page cap, or split kelp into two packages — and that decision should be made
-deliberately, not by a linter.
+**How kelp was solved, without the structural decision.** The hard case was kelp: at the
+rung-32 cap of 32 pages, with `core/engine/geom/rectangle.js` at 20 functions. Under the
+narrow reading exactly one kelp file was over the limit, and the nine one-line anchor helpers
+(`xend`, `xcenter`, `yend`, `ycenter`, `center`, `north`, `east`, `south`, `west`) became one
+`point_at(rect, side)` over the existing `Side` enum — 20 functions to 12. The rest was
+splitting long functions inside the files that were already over: **no module was added**, so
+kelp is still exactly 32 pages. The alternative predicted here — raise kelp's page cap, or
+split kelp into two packages — was **not** needed.
+
+**One defect in the gate itself, found and fixed (harbor v0.2.1).** The first version of the
+lexer masked strings and comments but not **regular-expression literals**. A regex that
+contained a quote or a bracket desynchronised the brace counter, so a function after it was
+measured with the wrong length: kelp's `verify_installed_layout` was measured as a 91-line
+function when it is 30. The lexer now reads a slash as a division unless the previous token
+allows a regex, and kelp's escaped-pattern workaround was reverted in the same cycle. The
+regression test fails against the old lexer and passes against the new one.
 
 ### 0.4 Still open
 
@@ -242,17 +272,17 @@ CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
 ### 3.2 Repos — current state (2026-12-05)
 | Repo | Local path | Branch | Released version | Published tag |
 |---|---|---|---|---|
-| coral | `~/projects/studio2201/coral` | `main` | 1.7.1 (171) | `v1.7.1` |
-| kelp | `~/projects/studio2201/kelp` | `main` | 2.6.0 (260) | `v2.6.0` |
-| reef | `~/projects/studio2201/reef` | `main` | 1.6.1 (161) | `v1.6.1` |
-| seabed | `~/projects/studio2201/seabed` | `main` | 1.8.1 (181) | `v1.8.1` |
-| shoal | `~/projects/studio2201/shoal` | `main` | 1.6.1 (161) | `v1.6.1` |
+| coral | `~/projects/studio2201/coral` | `main` | 1.8.0 (180) | `v1.8.0` |
+| kelp | `~/projects/studio2201/kelp` | `main` | 2.7.0 (270) | `v2.7.0` |
+| reef | `~/projects/studio2201/reef` | `main` | 1.7.0 (170) | `v1.7.0` |
+| seabed | `~/projects/studio2201/seabed` | `main` | 1.9.0 (190) | `v1.9.0` |
+| shoal | `~/projects/studio2201/shoal` | `main` | 1.7.0 (170) | `v1.7.0` |
 | ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
-| harbor | `~/projects/studio2201/harbor` | `main` | untagged crate | — |
+| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.2 | `v0.2.2` |
 
-Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed.
-`harbor` is merged to `main` (PR #1) but carries **no release tag** — it is a developer tool,
-not a published artefact.
+Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed
+and the zip published by the tag's CI run. `harbor` carries the tags `v0.2.0` and `v0.2.1`; it
+publishes no artefact, because it is a developer tool rather than a distributed extension.
 
 ### 3.3 Shape-ladder audit — before and after
 The "before" column is the measurement that drove this plan; it is kept as the record. The

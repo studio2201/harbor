@@ -4,6 +4,13 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] — 2026-12-06
+
+### Changed
+- `PLAN.md` — the status block now says what `harbor verify` actually enforces: the
+  rungs that are gates, the one that is not (rung 4, with its measured cost), the
+  counting rule, and the release cycle of 2026-12-06.
+
 ## [0.2.1] — 2026-12-06
 
 ### Fixed
