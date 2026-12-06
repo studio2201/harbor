@@ -132,6 +132,42 @@ fn a_hardlink_is_refused() {
 }
 
 #[test]
+fn a_regex_literal_does_not_hide_the_function_after_it() {
+    let mut page = String::from(
+        "// SPDX-License-Identifier: GPL-3.0-or-later\n// A page.\n\nexport function finder() {\n    const re = /['\"]/g;\n    return re;\n}\n\n",
+    );
+    page.push_str(&page_with_long_function(70));
+    let problems = shape::check_page(&page, "page.js");
+    assert!(
+        problems.iter().any(|p| p.contains("code lines (max 64)")),
+        "a regex must not swallow the rest of the page: {problems:?}"
+    );
+}
+
+#[test]
+fn a_regex_after_a_keyword_is_masked() {
+    let mut page = String::from(
+        "// SPDX-License-Identifier: GPL-3.0-or-later\n// A page.\n\nexport function tester(text) {\n    return /a\\/b/.test(text);\n}\n\n",
+    );
+    page.push_str(&page_with_long_function(70));
+    let problems = shape::check_page(&page, "page.js");
+    assert!(
+        problems.iter().any(|p| p.contains("code lines (max 64)")),
+        "a regex after a keyword must be masked: {problems:?}"
+    );
+}
+
+#[test]
+fn a_division_is_not_read_as_a_regex() {
+    let page = "// SPDX-License-Identifier: GPL-3.0-or-later\n// A page.\n\nexport function half(a, b) {\n    return a / b;\n}\n";
+    let problems = shape::check_page(page, "page.js");
+    assert!(
+        problems.is_empty(),
+        "a division must not be read as a regex: {problems:?}"
+    );
+}
+
+#[test]
 fn a_clean_tree_has_no_problems() {
     let dir = temp_dir("clean");
     write(
