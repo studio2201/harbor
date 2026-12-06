@@ -1,4 +1,4 @@
-//! suite.rs — the six-extension inventory and the paths around it.
+//! suite.rs — the five-extension inventory and the paths around it.
 use std::path::{Path, PathBuf};
 
 use crate::core::json::{self, Value};
@@ -11,7 +11,7 @@ pub struct Extension {
 }
 
 /// The suite inventory, in release order.
-pub const SUITE: [Extension; 6] = [
+pub const SUITE: [Extension; 5] = [
     Extension {
         name: "coral",
         uuid: "coral@studio2201.github.io",
@@ -36,11 +36,6 @@ pub const SUITE: [Extension; 6] = [
         name: "shoal",
         uuid: "shoal@studio2201.github.io",
         repo: "studio2201/shoal",
-    },
-    Extension {
-        name: "tide",
-        uuid: "tide@studio2201.github.io",
-        repo: "studio2201/tide",
     },
 ];
 

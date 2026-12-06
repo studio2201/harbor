@@ -1,9 +1,8 @@
 # harbor
 
-The suite CLI for the studio2201 GNOME extensions: **coral**, **kelp**, **reef**, **seabed**,
-**shoal** and **tide**.
+The suite CLI for the studio2201 GNOME extensions: **coral**, **kelp**, **reef**, **seabed** and **shoal**.
 
-harbor owns the mechanical work around the six extensions so that no shell script has to:
+harbor owns the mechanical work around the five extensions so that no shell script has to:
 pack an extension exactly the way CI packs it, install it and enable it, verify the shape
 ladder, report drift across the repositories, and bump a version together with its changelog.
 
