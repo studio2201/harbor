@@ -46,6 +46,14 @@ check raised — the stock `maximize` / `unmaximize` accelerators are now suppre
 kelp is enabled and restored when it stops (kelp **`v2.8.3`**), and the Seahorse strip now
 **slides** its band instead of re-fitting it (kelp **`v2.8.4>`**).
 
+**Third release cycle, 2026-12-06 (night):** the arrow gestures that died between Mutter's
+rebuilds were root-caused and fixed — GNOME 51's `toggle-tiled-left`/`toggle-tiled-right`
+builtins own `<Super>Left` and `<Super>Right`, and Mutter keeps one binding per
+(keycode, modifier) (§15.7). kelp **`v2.8.6`** claims every chord it owns from the three
+stock keybinding schemas, and **`v2.8.7`** repairs the snapshot that claim writes: the keys
+an earlier session had already suppressed were dropped from it, so the accelerators they
+took would never have been restored (§15.8).
+
 A third cycle (2026-12-06, evening) settled the **focus gestures that died between
 rebuilds**: GNOME 51 gave Mutter the builtins `toggle-tiled-left` and `toggle-tiled-right` on
 plain `<Super>Left` and `<Super>Right` — the chords kelp moves the focus with — and Mutter
@@ -2152,3 +2160,89 @@ cannot be reloaded in place: the session has to be restarted. After the logout t
 gestures should be repeated — `Super+Left`/`Super+Right` must move the focus every time,
 `Super+Up`/`Super+Down` must do nothing at all in Seahorse, and the band must slide rather
 than re-fit when the focus crosses the viewport edge.
+
+## 15.8 The reboot that predated the fix, and the snapshot that did not survive — kelp 2.8.7 (2026-12-06)
+
+**The reboot that did not carry the fix.** The user rebooted and reported it done. The shell
+disagreed: `GetExtensionInfo` on `org.gnome.Shell.Extensions` answered `version-name
+'2.8.5' (285)` while `metadata.json` on disk said `2.8.6 (286)` with an mtime of 10:20:56.
+The machine booted at 09:31 and the shell loaded kelp at 09:54:59 — **fifty minutes before
+2.8.6 was built and installed**. The reboot was real; it was simply early.
+
+**Why nothing could pick it up in place.** GNOME 51 imports an extension exactly once:
+
+    js/ui/extensionSystem.js:495
+      extensionModule = await import(extensionJs.get_uri());
+
+and the comment above it says it plainly: *"Extensions can only be imported once"*. The
+module registry caches by URI for the life of the process, so disabling and re-enabling
+kelp re-runs the old `enable()` with the old code. A new build needs a new session.
+
+**The bug in the shipped 2.8.6.** Read against the live dconf, the 2.8.6 claim had a hole.
+kelp 2.8.5 suppressed seven stock keys and left the flat snapshot as the only record of their
+stock values. 2.8.6's `apply()` skips every key whose live value no longer carries a claimed
+chord — and the skip happened *before* the key was recorded, so those seven keys never
+reached the snapshot it wrote, and the old snapshot was overwritten with the keys it had
+claimed itself. On a disable, `restore()` would put back only what that session recorded:
+**<Super>Up would never maximise again** and the four move-to-monitor keys would stay dead.
+
+The proof runs the shipped class against the real schemas with `GSETTINGS_BACKEND=memory`,
+so the user's dconf is never touched:
+
+| build | the snapshot keeps | `restore()` puts the originals back |
+|---|---|---|
+| 2.8.6 | **0 / 7** | **no** |
+| 2.8.7 | **7 / 7** | **yes** |
+
+**The fix (kelp v2.8.7).** The snapshot is seeded with what it already holds, the entry for a
+key is decided before the key can be skipped, and an entry whose live value the user has
+changed is dropped — that value is theirs, not ours to restore. Two invariants in the
+functional suite hold the shape in place.
+
+**The live check under the shipped claim set.** The claim was applied to the live schemas
+exactly as 2.8.7 applies it — the `CLAIMED` table read from the shipped file, the same
+colliding strokes removed from the same fourteen stock keys — and the gestures were driven
+again with four to seven tiled windows in the strip:
+
+    focus left seahorse=true
+    seahorse focus delta=-1 peek=false from=7,0 to=5,0 strip=0,1 active=0 scroll=0
+    focus right seahorse=true
+    seahorse focus delta=1 peek=false from=5,0 to=6,0 strip=0,1 active=1 scroll=0
+    move_global dir=0 seahorse=true
+    seahorse move delta=-1 moved=6,0 from=1 to=0 selected=0 focus=6,0
+    move_global dir=0 seahorse=true
+    seahorse move rejected delta=-1 entity=6,0 idx=0 target=-1 cols=2
+    focus up seahorse=true
+    focus down seahorse=true
+
+**Ten gestures in, ten answered**, and the strip lines that the 10:22 run had lost are back —
+they were missing because the strip was empty, not because the handler failed. The move
+gesture moved a column and the second press was refused at the edge (`cols=2`), which is the
+refusal path working. With four columns in the strip the band scrolled:
+
+    seahorse focus delta=1 peek=false from=9,0 to=9,0 strip=0,1 active=3 scroll=1
+    seahorse focus delta=-1 peek=false from=9,0 to=6,0 strip=0,1 active=2 scroll=1
+
+`scroll=1` is the band sliding instead of re-fitting.
+
+**Two dconf lessons, both paid for in the session.**
+
+- GSettings writes are **asynchronous to the dconf service**. A process that writes seven keys
+  and exits loses the tail of them: the first claim pass emptied four keys and lost three, and
+  the values were back by the time they were read. `Gio.Settings.sync()` — or the `gsettings`
+  CLI, which flushes — is what makes a write durable.
+- **The user's live values are not the schema defaults.** `switch-to-workspace-left` held the
+  older GNOME set with `<Super><Control>Left`; the GNOME 51 schema default is the
+  Page_Up/`<Super><Alt>Left` set. A `gsettings reset` would have replaced the user's values
+  with the defaults without asking. The restore put the exact pre-claim values back.
+
+**What is on the machine now.** kelp v2.8.7 merged (PR #15), tagged, built and installed; the
+claim was undone key by key; the seven keys kelp 2.8.5 still holds were left alone; and the
+snapshot key still holds the flat map — which is exactly the state 2.8.7's carry-forward is
+built to migrate.
+
+**What still needs the user.** A logout, a login, and the three gestures again: `Super+Left`
+and `Super+Right` must move the focus every time, `Super+Up` and `Super+Down` must do nothing
+at all in Seahorse, and the band must slide rather than re-fit when the focus crosses the
+viewport edge. The last one only the user can confirm by eye — the screenshots are refused and
+`org.gnome.Shell.Eval` is disabled on GNOME 51.

@@ -1,3 +1,19 @@
+## [0.2.15] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.8 records that the reboot the user reported predated kelp 2.8.6 by
+  fifty minutes, and that GNOME 51 imports an extension once
+  (`await import(extensionJs.get_uri())`), so a new build needs a new session.
+- `PLAN.md` — the defect in the 2.8.6 claim: a key an earlier session had already
+  suppressed was skipped before it was recorded, so the snapshot those values lived in was
+  overwritten and the accelerators it took could never be restored. The proof against the
+  real schemas: 2.8.6 keeps 0/7 of them and restores nothing, 2.8.7 keeps 7/7 and
+  restores all seven.
+- `PLAN.md` — the live check under the shipped claim set: ten gestures in, ten answered,
+  the strip-level lines back, the band sliding (`scroll=1`) when the focus crossed the
+  viewport edge, and the two dconf lessons — the asynchronous GSettings write and the
+  user's live values not being the schema defaults.
+
 ## [0.2.14] — 2026-12-06
 
 ### Changed
