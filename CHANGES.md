@@ -4,6 +4,19 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.11] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15 records the review of the three kelp releases: the move-to-monitor
+  collision is a latent hazard rather than the cause of that evening's symptom, the
+  accelerator snapshot ordering, the class executed against a memory backend, and the
+  one path that cannot recover by itself.
+
+### Fixed
+- kelp `v2.8.5` — the stock-accelerator snapshot is written **before** the first
+  accelerator is cleared, so a session that dies mid-way cannot strand the user without
+  their `Super+Up` maximize.
+
 ## [0.2.10] — 2026-12-06
 
 ### Changed

@@ -1705,10 +1705,16 @@ GNOME.
 **This is not only a cosmetic overlap.** The same arbitrariness governs
 `move-to-monitor-left = <Super><Shift>Left`, which competes with kelp's
 `tile-move-left-global` — the **move gesture**. On a single-monitor machine the loser of
-that collision does nothing visible at all. That is a second, independent explanation for
-*nothing happened*, and it is the one that survives the journal: the journal shows kelp's
-`move_global` **did** fire on that occasion, so the gesture was delivered; but nothing
-about the delivery was guaranteed.
+that collision does nothing visible at all.
+
+It is worth being precise about what this does and does not explain. The journal shows
+kelp's `move_global` **did** fire on the evening of the live check, so on that occasion
+kelp won that slot and the collision was **not** the cause of that *nothing happened* —
+the two-column oscillation and the silent rejections were (see above). The collision is a
+**latent** hazard: the winner is decided by hash-table order and can flip on any rebuild,
+so the same press could have been swallowed by Mutter in a later session, with nothing in
+kelp's journal to show for it. Suppressing the stock accelerators removes the ambiguity
+for good.
 
 **The decision.** The user was asked and chose to **suppress the stock bindings while kelp
 is enabled and restore them when kelp is disabled**. kelp **v2.8.3** clears the seven stock
@@ -1728,6 +1734,30 @@ accelerators it claims, before it registers its own, and writes the originals ba
 and `kelp-monitor-*` keeps move-to-monitor on `<Super><Shift><Primary>Arrow`. The
 originals are snapshotted in the new `wm-overrides` schema key, so a session that dies
 cannot leave the user without their stock accelerators.
+
+**The snapshot is written before the first accelerator is touched** — read the originals
+first, write the snapshot, then clear the accelerators. The other order would let a session
+that died mid-way leave the accelerators cleared with nothing recording what they used to
+be, and the next enable would capture the cleared value as the "original". This was the
+one defect a review of the shipped v2.8.3 found, and kelp **v2.8.5** fixes it.
+
+**The class was executed, not only asserted.** `WmOverrides` cannot be imported by the
+headless suite — `keybindings.js` imports the Shell's `main.js` — so the real source was
+sliced out of the file and run against a **memory-backed** `Gio.Settings` (the user's dconf
+is never touched). It was checked for: a fresh `apply()` clearing exactly the claimed
+accelerators and leaving `<Alt>F5` and `toggle-maximized` alone; `apply()` being
+idempotent; `restore()` putting every original back and clearing the snapshot; a **crashed
+session** leaving the override in place and the next enable still knowing the original; and
+a **user-made change** to an accelerator surviving the round trip.
+
+**The one path that cannot recover by itself.** Uninstalling kelp while it is enabled
+deletes the schema and with it the snapshot, and the stock accelerators stay cleared. The
+recovery is one command:
+
+```
+gsettings reset org.gnome.desktop.wm.keybindings maximize unmaximize minimize \
+    move-to-monitor-left move-to-monitor-right move-to-monitor-up move-to-monitor-down
+```
 
 **The plain Super+Arrow report — measured, and fixed in kelp v2.8.4.** The user described
 the whole window sliding as if it snapped to the left or right side of the screen, rather
@@ -1890,8 +1920,9 @@ so they need the user to press the keys on the new build:
 
 - **The `Super+Up` / `Super+Down` flash.** kelp v2.8.3 clears `maximize` and `unmaximize`
   while it is enabled, so `Super+Up` and `Super+Down` must now do nothing at all in
-  Seahorse, and move the focus in Octopus. The check: in Seahorse, press `Super+Up` then
-  `Super+Down` — the window must **not** flash.
+  Seahorse, and move the focus in Octopus. kelp **v2.8.5** follows, with the snapshot
+  ordering fixed and the class exercised against a memory-backed `Gio.Settings`. The check:
+  in Seahorse, press `Super+Up` then `Super+Down` — the window must **not** flash.
 - **The move gesture.** kelp v2.8.2 keeps the selection on the window that moved, and the
   stock `move-to-monitor-*` accelerators can no longer steal the `Super+Shift+Arrow` slot.
   The check: with **at least three** tiled windows, press `Super+Shift+Left` — the window
