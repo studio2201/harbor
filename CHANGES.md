@@ -4,6 +4,15 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] — 2026-12-06
+
+### Fixed
+- The lexical layer now masks regular-expression literals, not only strings and
+  comments. A regex that contained a quote or a bracket used to desynchronise the
+  brace counter, so a function after it was measured with the wrong length — a long
+  function could hide behind a regex, and a short one could look long. The slash is
+  read as a division unless the previous token allows a regex.
+
 ## [0.2.0] — 2026-12-05
 
 ### Added
