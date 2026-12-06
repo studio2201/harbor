@@ -4,6 +4,18 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] — 2026-12-06
+
+### Added
+- The projects root now follows the tree that actually holds the suite: the first
+  of `~/Projects` and `~/projects` that contains the organisation directory wins,
+  so the tool keeps working after the tree is repulled into `~/Projects/<org>/<repo>`.
+  `HARBOR_PROJECTS` still overrides both.
+
+### Changed
+- `PLAN.md` — the rung 4 cost is re-measured with the gate's own reading: **45**
+  files, not the 59 a coarse scan reported.
+
 ## [0.2.3] — 2026-12-06
 
 ### Changed

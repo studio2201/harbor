@@ -50,11 +50,50 @@ pub fn home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").unwrap_or_default())
 }
 
+/// The root that holds the organisation directory of the extension repositories.
+///
+/// `HARBOR_PROJECTS` wins. Otherwise the first of `~/Projects` and `~/projects`
+/// that actually holds the organisation directory is used, so the tool works
+/// before and after the tree is repulled into `~/Projects/<org>/<repo>`. When
+/// neither holds it, the repull layout is the default.
 pub fn projects_root() -> PathBuf {
-    match std::env::var("HARBOR_PROJECTS") {
-        Ok(path) if !path.is_empty() => PathBuf::from(path),
-        _ => home().join("projects"),
+    if let Ok(path) = std::env::var("HARBOR_PROJECTS") {
+        if !path.is_empty() {
+            return PathBuf::from(path);
+        }
     }
+    root_in(&home())
+}
+
+/// The root to use inside a given home directory.
+///
+/// The first of `~/Projects` and `~/projects` that holds the organisation
+/// directory wins; otherwise the first that exists at all; otherwise the
+/// repull layout is the default.
+pub fn root_in(home: &Path) -> PathBuf {
+    let org = organisation();
+    for name in ["Projects", "projects"] {
+        let candidate = home.join(name);
+        if candidate.join(&org).is_dir() {
+            return candidate;
+        }
+    }
+    for name in ["Projects", "projects"] {
+        let candidate = home.join(name);
+        if candidate.is_dir() {
+            return candidate;
+        }
+    }
+    home.join("Projects")
+}
+
+/// The organisation directory that holds the extension repositories.
+pub fn organisation() -> String {
+    SUITE
+        .first()
+        .and_then(|ext| ext.repo.split('/').next())
+        .unwrap_or("studio2201")
+        .to_string()
 }
 
 pub fn repo_path(ext: &Extension) -> PathBuf {

@@ -89,10 +89,13 @@ allows *"or the spike is abandoned"*.
 ≤16 functions per page), rung 32 (≤32 characters per identifier and per page filename, ≤32
 pages per repo), rung 64 (≤64 code lines per function) and rung 128 (≤128 characters per
 line). **Rung 4 — at most 4 levels of block nesting inside a function — is not enforced.**
-Measured cost of enforcing it: **59 files** across the five repos reach depth ≥4 (worst:
-seabed `shell/desktop/file_scanner.js` at **7**). It is left open deliberately — §9 E2 lists
-the ladder rules to enforce and rung 4 is not among them, and closing it is a fifth refactor
-round, not a gate.
+Measured cost of enforcing it: **45 files** across the five repos have a function body nested
+4 or more deep (coral 8, kelp 19, reef 7, seabed 6, shoal 5; worst: seabed
+`shell/desktop/file_scanner.js` and `shell/desktop/context_menu.js` at **7**). The measurement
+masks strings, comments and regular-expression literals first and counts only the blocks
+nested inside a top-level function body, so it is the same reading the other rungs use. It is
+left open deliberately — §9 E2 lists the ladder rules to enforce and rung 4 is not among them,
+and closing it is a fifth refactor round, not a gate.
 
 **The counting rule, stated.** A *function* is a **top-level** function declaration or a
 top-level function expression bound to a `const`/`let`. The `.oo` model has no methods, so
@@ -278,7 +281,7 @@ CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
 | seabed | `~/projects/studio2201/seabed` | `main` | 1.9.0 (190) | `v1.9.0` |
 | shoal | `~/projects/studio2201/shoal` | `main` | 1.7.0 (170) | `v1.7.0` |
 | ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
-| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.3 | `v0.2.3` |
+| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.4 | `v0.2.4` |
 
 Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed
 and the zip published by the tag's CI run. `harbor` carries the tags `v0.2.0` and `v0.2.1`; it

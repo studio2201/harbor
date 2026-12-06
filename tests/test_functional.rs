@@ -171,6 +171,35 @@ fn the_projects_root_can_be_pointed_elsewhere() {
 }
 
 #[test]
+fn the_root_follows_the_tree_that_holds_the_suite() {
+    let home = temp_dir("home");
+    let org = suite::organisation();
+    assert_eq!(org, "studio2201", "the suite lives under one organisation");
+
+    // Only the lowercase tree exists and holds the suite: it is the live one.
+    let lower = home.join("projects");
+    fs::create_dir_all(lower.join(&org)).expect("create the lowercase tree");
+    assert_eq!(suite::root_in(&home), lower);
+
+    // Once the repulled tree holds the suite, it wins.
+    let upper = home.join("Projects");
+    fs::create_dir_all(upper.join(&org)).expect("create the uppercase tree");
+    assert_eq!(suite::root_in(&home), upper);
+
+    // Neither holds the suite: the first tree that exists at all is used.
+    fs::remove_dir_all(lower.join(&org)).expect("empty the lowercase tree");
+    fs::remove_dir_all(upper.join(&org)).expect("empty the uppercase tree");
+    assert_eq!(suite::root_in(&home), upper);
+
+    // Nothing exists: the repull layout is the default.
+    fs::remove_dir_all(&upper).expect("remove the uppercase tree");
+    fs::remove_dir_all(&lower).expect("remove the lowercase tree");
+    assert_eq!(suite::root_in(&home), home.join("Projects"));
+
+    let _ = fs::remove_dir_all(&home);
+}
+
+#[test]
 fn the_repository_holds_no_links() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
