@@ -105,12 +105,14 @@ deliberately, not by a linter.
 
 | Item | State | What is needed |
 |---|---|---|
-| **A4** — delete the o-tiling working copy (109M) and `~/.config/o-tiling` | not done | the clone and its 9 unpushed local commits are still on disk; the user asked for deletion, and the optional safety bundle is a one-liner |
+| ~~**A4** — delete the o-tiling working copy (109M) and `~/.config/o-tiling`~~ | **done, 2026-12-05** | both removed with `rm -rf`; the 9 local commits were bundled first to `~/.local/share/harbor/backup/o-tiling-local-fixes.bundle` (`git bundle verify` → *okay*), so the knowledge in them is still recoverable |
 | **A2 live acceptance** | not done | the refusal test is shipped; the swipe-to-an-empty-workspace check is a manual gesture |
 | **A3 live acceptance** | not done | the crash path is fixed and the post-reboot journal is clean, but **the modal-dialog path was never exercised** in that boot — zero errors is necessary, not sufficient (§5 A3) |
 | ~~**`studio2201/tide` on GitHub**~~ | **done, 2026-12-05** | deleted — the org is down to 16 repositories (§0.2) |
-| **a second, stale duplicate tree at `/home/jeryd/Projects`** | not done | **1.8 GB**: all 16 studio2201 repos at their **pre-work** commits (coral 1.5.1, kelp 2.3.1, reef 1.4.0, seabed 1.6.1, shoal 1.4.0, tide 1.3.1) plus `studio2201.com` at 306M. Every clone is **clean — 0 unpushed commits against its own fetched refs, 0 dirty files** — so nothing is at risk in removing it. It is a *different directory* from `~/projects` (different inodes, and neither is a symlink to the other), and it holds the **second tide checkout** |
-| **rung 1 (link count == 1) is not a gate** | not done | `harbor verify` has no link check at all; the audit measured it by hand (0 symlinks, 0 hardlinks across 119 installed files). Adding it to `harbor verify` is a small Rust change and is **not** covered by the deferral above — rung 1 is binding |
+| ~~**a second, stale duplicate tree at `/home/jeryd/Projects`**~~ | **done, 2026-12-05** | deleted by the user; every clone in it was clean (0 unpushed commits, 0 dirty files) and the second tide checkout went with it — tide is gone from GitHub too (§0.2). **1.8 GB**: all 16 studio2201 repos at their **pre-work** commits (coral 1.5.1, kelp 2.3.1, reef 1.4.0, seabed 1.6.1, shoal 1.4.0, tide 1.3.1) plus `studio2201.com` at 306M. Every clone is **clean — 0 unpushed commits against its own fetched refs, 0 dirty files** — so nothing is at risk in removing it. It is a *different directory* from `~/projects` (different inodes, and neither is a symlink to the other), and it holds the **second tide checkout** |
+| ~~**rung 1 (link count == 1) is not a gate**~~ | **done, 2026-12-05** | `harbor verify` now walks the tree and fails on any symlink or hardlink (`src/core/ladder/links.rs`); `.git` is skipped because git owns its own object store |
+| **rung 4 (≤4 levels of block nesting inside a function)** | **not gated** | the card asks for it and `harbor verify` does not check it. Measured cost across the five repos: **59 files** reach depth ≥4 (worst: seabed `shell/desktop/file_scanner.js` at **7**). It is left open deliberately — §9 E2 lists the ladder rules to enforce and rung 4 is not among them, and closing it is a fifth refactor round, not a gate |
+| **`~/projects` (lowercase) still on disk** | not done | the live working tree of all six repos plus the plan copy; it is deleted **after** this release cycle, then repulled from GitHub into `~/Projects/<org>/<repo>` |
 
 ---
 
@@ -669,9 +671,10 @@ Once A1 is landed and verified, remove:
 | `/home/jeryd/.config/o-tiling` | 4.0K, 1 entry | orphaned settings dir; the extension is already uninstalled |
 
 `/home/jeryd/o-tiling-upstream` and `/home/jeryd/o-tiling-backup-2.13.00` are **already absent**
-(verified by `ls`). `/home/jeryd/projects/studio2201/OODA-MIGRATION.md` stays — it is the
-design rationale for this plan; fold its content into `harbor/README.md` and delete it only if
-the content has been carried over.
+(verified by `ls`). `/home/jeryd/projects/studio2201/OODA-MIGRATION.md` is the design
+rationale for this plan; it was **carried into this repo** as `OODA-MIGRATION.md` so that a
+repull from GitHub restores it — it is not left behind in a directory that is about to be
+deleted.
 
 **Consequence, stated plainly:** the 9 local o-tiling commits are discarded. The *knowledge* they
 carried survives on upstream — issues [#148](https://github.com/oliwebd/o-tiling/issues/148)
@@ -683,6 +686,10 @@ upstream posts stay open and must **not** be closed.
 **Safety option (one file, cheap):** if the implementer wants the commits recoverable, run
 `git -C ~/projects/o-tiling bundle create ~/projects/o-tiling-local.bundle local/fixes` before
 deleting. Optional; the user asked for deletion.
+
+**Status, 2026-12-05:** the user asked for the deletion and it was done — the clone and
+`~/.config/o-tiling` are gone. The safety option was taken first, so nothing is lost: the
+bundle lives at `~/.local/share/harbor/backup/o-tiling-local-fixes.bundle` and verifies clean.
 
 ---
 
