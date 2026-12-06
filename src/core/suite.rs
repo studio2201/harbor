@@ -248,8 +248,3 @@ pub fn shell_major() -> Option<u32> {
     let rest = text.split_whitespace().last()?;
     rest.split('.').next()?.parse().ok()
 }
-
-/// Whether a path is inside the home directory.
-pub fn in_home(path: &Path) -> bool {
-    path.starts_with(home())
-}
