@@ -2194,6 +2194,19 @@ so the user's dconf is never touched:
 | 2.8.6 | **0 / 7** | **no** |
 | 2.8.7 | **7 / 7** | **yes** |
 
+**Idempotence.** `apply()` runs again on every mode switch, and the snapshot it writes is
+the only record of what it took, so running it twice has to change nothing. It does: the
+snapshot is byte-identical, the chords stay taken and the seven keys stay in it. A
+`restore()` puts the originals back and empties the snapshot, and a fresh start after that
+takes the chords again and records the originals again — the path a session takes after a
+clean disable.
+
+**The alternative that was not taken.** kelp 2.8.5's `restore()` writes its seven keys back and
+clears the snapshot, so disabling kelp before the restart would have left a clean dconf with
+no migration to carry. It was rejected: it takes the tiling away until the restart, and the
+arrows stay broken either way, because the two GNOME 51 builtins were never suppressed in that
+build in the first place. Carrying the migration is cheaper than breaking the session.
+
 **The fix (kelp v2.8.7).** The snapshot is seeded with what it already holds, the entry for a
 key is decided before the key can be skipped, and an entry whose live value the user has
 changed is dropped — that value is theirs, not ours to restore. Two invariants in the

@@ -1,3 +1,12 @@
+## [0.2.16] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.8 adds the idempotence proof for the 2.8.7 claim: `apply()` twice changes
+  nothing, `restore()` empties the snapshot and a fresh start takes the chords again.
+- `PLAN.md` — §15.8 records the alternative that was not taken: disabling kelp 2.8.5 before
+  the restart would have sidestepped the snapshot migration at the price of the tiling and
+  the arrows.
+
 ## [0.2.15] — 2026-12-06
 
 ### Changed
