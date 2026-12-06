@@ -31,6 +31,24 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
 
 /// Pack one extension and return the zip it produced.
 fn pack(ext: &Extension) -> Result<std::path::PathBuf, String> {
+    if suite::has_makefile(ext) {
+        let repo = suite::repo_path(ext);
+        let out = Command::new("make")
+            .arg("pack")
+            .current_dir(&repo)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            let text = String::from_utf8_lossy(&out.stderr);
+            return Err(text
+                .lines()
+                .last()
+                .unwrap_or("make pack failed")
+                .trim()
+                .to_string());
+        }
+        return Ok(suite::zip_path(ext));
+    }
     let root = suite::pack_root(ext);
     if !root.join("metadata.json").is_file() {
         return Err(format!("no metadata.json in {}", root.display()));

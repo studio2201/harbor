@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 use crate::cmd::CmdError;
 use crate::core::suite;
 use crate::core::wrap::{wrap_text, LIMIT};
+
+/// The Page Rule: a file must not exceed this many lines.
+const MAX_FILE: usize = 256;
 use crate::theme;
 
 /// Re-wrap the long lines of one extension, or of the suite.
@@ -17,7 +20,7 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
     let mut changed = 0;
     let mut remaining = 0;
     for ext in extensions {
-        let root = suite::pack_root(ext);
+        let root = suite::source_root(ext);
         let mut pages = Vec::new();
         collect(&root, &mut pages);
         for page in pages {
@@ -27,6 +30,11 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
             };
             let wrapped = wrap_text(&text, LIMIT);
             if wrapped == text {
+                continue;
+            }
+            if wrapped.lines().count() > MAX_FILE {
+                // Re-wrapping would push the file past the Page Rule: it needs a split.
+                remaining += 1;
                 continue;
             }
             if fs::write(&page, &wrapped).is_err() {

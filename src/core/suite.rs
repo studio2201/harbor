@@ -83,6 +83,16 @@ pub fn metadata_path(ext: &Extension) -> Option<PathBuf> {
     .find(|candidate| candidate.is_file())
 }
 
+/// The source tree of an extension, wherever the layout keeps it.
+pub fn source_root(ext: &Extension) -> PathBuf {
+    repo_path(ext)
+}
+
+/// Whether the repository assembles its own archive.
+pub fn has_makefile(ext: &Extension) -> bool {
+    repo_path(ext).join("Makefile").is_file()
+}
+
 /// The directory that is packed: the assembled dist, or the extension tree.
 pub fn pack_root(ext: &Extension) -> PathBuf {
     let repo = repo_path(ext);
