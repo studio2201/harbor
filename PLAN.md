@@ -39,6 +39,12 @@ Seahorse arrow-key fix the user reported (*"super plus arrow key should move cur
 selected window, but instead it was keeping the same window selected and moving it"*).
 The sweep found a **live runtime defect** in seabed (a missing import) and **16 dead
 exports** in kelp that the earlier static pass had missed. **§15** records the whole cycle.
+After the reboot the user ran a **live check** whose questionnaire **reversed the S2
+decision**: the Seahorse move gesture must keep the selection on the **window that moved**,
+and kelp **`v2.8.2`** flips it. The same cycle settled the two follow-up questions the live
+check raised — the stock `maximize` / `unmaximize` accelerators are now suppressed while
+kelp is enabled and restored when it stops (kelp **`v2.8.3`**), and the Seahorse strip now
+**slides** its band instead of re-fitting it (kelp **`v2.8.4`**).
 
 **Install audit (2026-12-06, after the ladder release and a reboot):** all five extensions are
 installed at the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal
@@ -1515,6 +1521,9 @@ Two jobs ran as one cycle: a **dead entry-point hunt** across all six repos, and
 28 KB design record; this section is its outcome. Two decisions in it were **changed by
 the evidence** and are flagged below.
 
+The user rebooted afterwards and ran a **live check**. Its answers changed the **S2
+decision**, so §15.3–§15.5 record the reversal as well as the cycle itself.
+
 ### 15.1 Part A — the dead entry points
 
 An *entry point* is a symbol exported from a module so that other modules can reach it.
@@ -1586,7 +1595,7 @@ end to end. So the reported shape cannot come from the focus path; it comes from
 | id | defect | fix |
 |---|---|---|
 | **S1** | the management-mode arrows moved the entity **captured at `enter()`**, so the selection stayed on the original window | `ModalTiler.move` and `ModalTiler.resize` resolve the target from the **live** focus and fall back to the captured entity only when nothing is focused. The resolution lives in the core (`resolve_target`) so it is testable headlessly |
-| **S2** | `SeahorseTiler.move_step` re-activated **the window it moved**, so the selection followed the window instead of the column | it now keeps the selection at the same **column index** and activates the window that took the moved window's place — the list-editor model |
+| **S2** | **superseded by the live check.** `SeahorseTiler.move_step` re-activated **the window it moved**, so the selection followed the window instead of the column — v2.8.0/v2.8.1 fixed it the other way round, keeping the selection at the same **column index** and activating the window that took the moved window's place (the list-editor model) | **reversed.** The live check answered *"Follow the window that moved"*, so kelp **v2.8.2** puts the selection back on **the window that moved**: after the swap it sets `strip.active` to the moved window's new column index, activates that window and calls `ext.on_focused()` on it |
 | **S3** | `focus_up` / `focus_down` and the up/down arms of `move_global` were aliased onto the strip axis, so four arrow keys collapsed to two and *down* scrolled sideways | they are **inert in Seahorse**. The direction policy moved into the core (`strip_delta`, `focus_in_strip`, `move_in_strip`), so the shell only dispatches and cannot drift between modes |
 | **S4** | `ordered_tilable_windows` hoisted the focused window to the front of the insertion order, which made it the Octopus root and the leftmost column, so a Seahorse → Octopus → Seahorse round trip changed the column order | the hoist is **gone**. The function moved to `core/engine/tilers.js` so the test can import it |
 
@@ -1601,18 +1610,230 @@ with four columns it is 1894 of 1920 (98.6 %). The README now says *"full-width 
 peek gutter and outer gap)"*; the geometry is untouched, because the peek sliver is the
 only affordance for reaching the hidden neighbours.
 
+**The live check (2026-12-06, after the reboot).** The user ran kelp **v2.8.1** — the
+build that shipped the *vacated column wins* behaviour for the move gesture — and answered
+a structured questionnaire. The answers, verbatim:
+
+| question | answer |
+|---|---|
+| *In Seahorse with the 4 tiled windows, press Super+Left once. What happened?* | *Others: When I press super+arrow key the entire window moves, like it is snapping to the left or right side of the screen, not like niri where it just moves one niri space to the left or right* |
+| *Now press Super+Shift+Left (move gesture). What happened?* | *Nothing happened* |
+| *Press Super+Up then Super+Down in Seahorse. What happened?* | *Others: no movement, but the screen flashes* |
+| *For Super+Shift+Arrow, which selection behaviour do you actually want?* | *Follow the window that moved* |
+
+**The S2 decision is reversed.** The last answer settles the question the cycle could not:
+the list-editor model is the wrong model for this user. The move gesture must keep the
+selection on **the window that moved** — the moved window stays selected and focused, and
+the column follows it. The shipped v2.8.0/v2.8.1 behaviour was the opposite of what the
+user wants, and kelp **v2.8.2** flips it.
+
+**What the journal shows for *Nothing happened*.** At log-level 4 the move gesture logged:
+
+```
+[kelp] seahorse move delta=-1 moved=2,2 from=1 to=0 selected=1 next=0,0
+[kelp] seahorse move delta=-1 moved=0,0 from=1 to=0 selected=1 next=2,2
+[kelp] seahorse move delta=-1 moved=2,2 from=1 to=0 selected=1 next=0,0
+```
+
+The strip held only **two columns** at that moment. The journal says so directly — the
+mode switch at 05:51:23 logged `switch octopus -> seahorse order=0,0|2,2`, while the
+switch at 05:50:55 had logged `order=0,0|1,1|2,2`. The third window had left
+`ext.windows` — it was closed — so the strip was down to two columns. The
+questionnaire's *"4 tiled windows"* counts the windows on the screen, not the strip's
+columns; the two numbers are not in conflict once the close is accounted for.
+
+Each `Super+Shift+Left` moved the focused window into column 0 and left the selection on
+column 1, which by then held the **other** window — so the next press swapped the two
+windows back. The pair therefore appeared to oscillate between the left and the right side
+of the screen instead of stepping one column, and with only two columns the only legal
+target was column 0, so further presses were rejected.
+
+**Nothing happened was also undiagnosable from the journal.** Of the 21 `[kelp] move_global`
+presses in that window, the three `dir=2` — the **right** presses — produced **no** following
+`[kelp] seahorse move` line. They were rejected by the range check inside `move_step`
+(two columns, moving right from column 1 targets column 2, which does not exist), and the
+rejection path logged nothing, so a press that could not move was indistinguishable from
+a press that was never delivered. Every `dir=0` press in the same window did move.
+
+**The fix shipped in kelp v2.8.2.**
+
+- `SeahorseTiler.move_step` keeps the selection on the moved window: after the swap it sets
+  `strip.active` to the moved window's **new column index**, activates that window, and
+  calls `ext.on_focused()` on it so the active-window border follows the moved window. The
+  pre-2.8.0 code activated the moved window but never told the extension about it, so the
+  border did not follow.
+- `move_step` now **logs a rejected move** — `[kelp] seahorse move rejected …` — with the
+  delta, the entity, the current index, the computed target index and the column count, so
+  a press that cannot move is distinguishable from a press that was never delivered.
+- The regression suite gained an assertion that a move past the edge is refused and leaves
+  the selection where it was, alongside the flipped assertion that the moved window keeps
+  the selection.
+
+**The Super+Up / Super+Down flash — now diagnosed, and fixed in kelp v2.8.3.** The user
+pressed `Super+Up` then `Super+Down` in Seahorse and saw *no movement, but the screen
+flashes*. In Seahorse the up/down directions are deliberately **inert** (the strip is
+horizontal), so no selection change is expected there, and kelp's own handler does
+nothing at all — `focus_in_strip(ext, 'up')` returns false. The flash was GNOME's.
+
+The mechanism was read from the mutter `gnome-45`, `gnome-49` and `gnome-51` sources and
+confirmed against this machine:
+
+- `maximize = <Super>Up` and `unmaximize = <Super>Down` are **Mutter builtin** bindings,
+  registered in C (`mutter/src/core/keybindings.c`) from `org.gnome.desktop.wm.keybindings`
+  and flagged `META_KEY_BINDING_BUILTIN`.
+- `Main.wm.removeKeybinding('maximize')` is a **no-op**: `meta_prefs_remove_keybinding`
+  refuses to remove a builtin and returns FALSE (`mutter/src/core/prefs.c:2021-2025`).
+- `Main.wm.allowKeybinding()` cannot filter it either: the shell's `_filterKeybinding`
+  returns early for `binding.is_builtin()` in `Shell.ActionMode.NORMAL`
+  (`gnome-shell/js/ui/windowManager.js:1650-1662`).
+- There is **no priority**: `Meta.KeyBindingFlags` has no priority bits, and Mutter's
+  `key_bindings_index` holds exactly **one** binding per `(keycode, modifier)`
+  (`mutter/src/core/keybindings.c:594-624`). A later registration overwrites the earlier
+  one, and the iteration order is that of a pointer-hashed hash table — so **the winner
+  is arbitrary and can flip on any rebuild**.
+
+This machine's own journal shows the collisions happening:
+
+```
+gnome-shell[2672]: Overwriting existing binding of keysym ff52 with keysym ff52 (keycode 6f).
+```
+
+`ff52` is Up, `ff51`/`ff53`/`ff54` are Left/Right/Down, `ff55`/`ff56` are Page_Up/Page_Down,
+and `68`/`6a`/`6b`/`6c`/`73` are h/j/k/l/s — exactly the accelerators kelp shares with
+GNOME.
+
+**This is not only a cosmetic overlap.** The same arbitrariness governs
+`move-to-monitor-left = <Super><Shift>Left`, which competes with kelp's
+`tile-move-left-global` — the **move gesture**. On a single-monitor machine the loser of
+that collision does nothing visible at all. That is a second, independent explanation for
+*nothing happened*, and it is the one that survives the journal: the journal shows kelp's
+`move_global` **did** fire on that occasion, so the gesture was delivered; but nothing
+about the delivery was guaranteed.
+
+**The decision.** The user was asked and chose to **suppress the stock bindings while kelp
+is enabled and restore them when kelp is disabled**. kelp **v2.8.3** clears the seven stock
+accelerators it claims, before it registers its own, and writes the originals back:
+
+| stock key | accelerator | kelp binding that claims it |
+|---|---|---|
+| `maximize` | `<Super>Up` | `focus-up` |
+| `unmaximize` | `<Super>Down` | `focus-down` |
+| `minimize` | `<Super>h` | `focus-left` |
+| `move-to-monitor-left` | `<Super><Shift>Left` | `tile-move-left-global` |
+| `move-to-monitor-right` | `<Super><Shift>Right` | `tile-move-right-global` |
+| `move-to-monitor-up` | `<Super><Shift>Up` | `tile-move-up-global` |
+| `move-to-monitor-down` | `<Super><Shift>Down` | `tile-move-down-global` |
+
+`toggle-maximized = <Super>m` and `<Alt>F5` are left alone, so maximize stays reachable,
+and `kelp-monitor-*` keeps move-to-monitor on `<Super><Shift><Primary>Arrow`. The
+originals are snapshotted in the new `wm-overrides` schema key, so a session that dies
+cannot leave the user without their stock accelerators.
+
+**The plain Super+Arrow report — measured, and fixed in kelp v2.8.4.** The user described
+the whole window sliding as if it snapped to the left or right side of the screen, rather
+than stepping one column. The plain **focus** path was already cleared as correct above —
+`focus_step` advances the selection, and the journal confirms it: `[kelp] seahorse focus
+delta=1 … from=0,0 to=1,1 … from=1,1 to=2,2`.
+
+That clearance was then **measured**, not just argued. The real `arrange_strip`,
+`_sync_scroll`, `focus_step` and `move_step` were executed headlessly against the same
+fake extension the test suite uses, for n = 2 … 6 windows, from every starting column, in
+both directions — about 200 presses:
+
+- The plain focus key moves **no window at all** while the focused column stays inside the
+  viewport: Δx = 0 for every window, in every strip. The focused window's x never changes
+  while it stays visible. On every one of the 32 scroll-changing presses the newly focused
+  window had been **hidden** beforehand and appeared at the trailing edge of the viewport —
+  the same screen half as the previous focus. The focused window never crosses the midline.
+- The journal for the live check agrees: the plain presses were `focus right`, and the
+  strip held three columns with `scroll=0` throughout, so the viewport showed all three and
+  nothing moved.
+- **What does move is the band**, when the focus crosses the viewport edge. `arrange_strip`
+  re-lays-out the visible columns from scratch instead of sliding them, and the **peek
+  gutter is charged asymmetrically** — 14 px on the side that happens to have hidden
+  columns — so `x0` and the available width change whenever the scroll moves. The two
+  surviving windows then jump **312 px** sideways (316 or 322 at n = 5 or 6) *and* change
+  width by ±2, ±4 or ±6 px, because the last visible column absorbs the remainder. That is
+  what reads as *snapping* rather than *scrolling*.
+- The **move gesture** reproduces the reported symptom far more literally: with two columns
+  each window jumps **497 px**, from one half of the screen to the other — verbatim *the
+  entire window moves, like it is snapping to the left or right side of the screen*.
+
+**The decision.** The user was asked and chose to **make the scroll a translation like
+niri**: fixed column widths, and the band slides. kelp **v2.8.4** does that in
+`core/engine/tilers.js`:
+
+- The viewport reserves the peek gutter on **both** sides as soon as the strip holds more
+  columns than the viewport shows, so the available width no longer depends on the scroll.
+- The last visible column no longer absorbs the remainder. Every visible column gets
+  `floor(cols_avail_w · frac)`, and the fractions sum to 1 across the visible set, so the
+  band still fills the work area — to within a pixel or two.
+
+The two together make the band **rigid**: with the default equal ratios every visible column
+has the same width whatever the scroll, and advancing the scroll by one column moves the
+surviving windows by exactly one column pitch and brings the next column in at the trailing
+edge. The column widths only change when the strip's composition or its ratios change.
+
+**The honest limit.** With **unequal** column ratios — reachable only by resizing a column
+in management mode — the visible columns must still share the work area, so their widths
+follow the visible set and a scroll re-fits them. The rigid translation is exact for the
+default ratios, which is the configuration the live check is running.
+
 ### 15.4 The regression coverage, and its two honest limits
 
 `kelp/tests/test_functional.js` gains the planned coverage: the live focus wins over the
-captured entity, the move gesture selects the vacated column, up and down are inert while
-left and right move the selection, a mode switch does not hoist the focused window, and a
-lone column takes the whole work area. The file was **compressed by 12 lines** to make room
-— it was at 254 of the 256-line ceiling, and blank-line removal plus tighter assertions
-freed the space. The refusal suite is untouched apart from the version string.
+captured entity, the move gesture selects the vacated column — **superseded**: the live
+check reversed that expectation, and the assertion now reads *S2 the moved window keeps the
+selection* — up and down are inert while left and right move the selection, a mode switch
+does not hoist the focused window, and a lone column takes the whole work area.
 
-The tests were checked for teeth: restoring the old `move_step` fails the suite with
-`Verification failed: S2 the vacated column wins`, and restoring the old up/down aliasing
-fails it with `Verification failed: S3 up/down inert`.
+The file had to be **compressed to make room**. The new S2 block pushed it from 255 lines to
+257 — one over the 256-line page ceiling — and the refusal suite failed with `Page Rule
+violation: … has 257 lines (16..=256)`. It is now compacted to **246 lines** by merging
+short statements onto one line, which is the style the file already used. It is now **243
+lines**. **No assertion was dropped**: the `assert(` count goes 43 → 44 for the S2 block, and
+after the v2.8.3 and v2.8.4 additions the file holds **49** assertions over **126** message
+strings — the same set as before, bar the two S2 names. The refusal suite is untouched
+apart from the version string.
+
+kelp **v2.8.2** adds two assertions to the same block: the flipped one above — after a move
+the selection is still on the **window that moved**, not on the column it left — and *S2 a
+move past the edge is refused*, which drives a move past the last column and asserts that
+it returns `false` and leaves the selection where it was.
+
+The tests were checked for teeth, in a scratch copy, by restoring the old code and
+running the suite again:
+
+| restored | the suite fails with |
+|---|---|
+| the old `move_step` — the one that keeps the selection at the vacated column | `Verification failed: S2 the moved window keeps the selection` |
+| the old up/down aliasing (`up` → −1, `down` → +1 in `strip_delta`) | `Verification failed: S3 up/down inert` |
+| the `wm.apply()` call removed | `Verification failed: the stock accelerators go before ours` |
+| `wm.apply()` moved after `enable()` | `Verification failed: the stock accelerators go before ours` |
+| the `this.wm.restore()` call removed | `Verification failed: the stock accelerators come back when kelp stops` |
+| a claimed accelerator dropped from the map | `Verification failed: the stock accelerators kelp claims are the ones listed` |
+| the remainder-absorbing last column restored | `Verification failed: a scroll keeps the column widths` |
+| the asymmetric peek reservation restored | `Verification failed: a scroll keeps the column widths` |
+| the scroll rule in `_sync_scroll` disabled | `Verification failed: seahorse 4th window` |
+
+The first two were run against the v2.8.2 change and the rest against v2.8.3 and v2.8.4.
+One assertion was found to be **vacuous** during this check — `indexOf` returns −1 when the
+needle is absent, so `indexOf('this.wm.apply()') < indexOf('this.enable(this.global)')` was
+true even with the call removed. It now checks both indices for −1 as well, and the removal
+fails the suite.
+
+kelp **v2.8.3** adds `verify_wm_overrides()`, which reads `shell/window/keybindings.js`
+and asserts that the claimed accelerators are the ones listed, that the suppression is
+applied **before** kelp registers its own bindings, and that the stock ones are written back
+when kelp stops. kelp **v2.8.4** adds `verify_seahorse_scroll()`, which drives a four-column
+strip and asserts that a scroll keeps the column widths and slides the band by exactly one
+column pitch. It uses a **1001 px** work area on purpose: with a round 1000 px the visible
+width divides evenly into three columns and the old remainder-absorbing last column would
+be indistinguishable from the new equal shares, so the test would not have teeth.
+
+**The shipped build did not behave the way the user wants.** v2.8.0 and v2.8.1 shipped the
+vacated-column behaviour; only v2.8.2 flips it, and the suite above asserts the v2.8.2
+behaviour.
 
 Two limits, stated rather than hidden:
 
@@ -1627,11 +1848,60 @@ Two limits, stated rather than hidden:
   `largest_window_on` breaks an area tie toward the *right* leaf, so the third window lands
   under the second and the geometric order of the Octopus layout is the insertion order.
 
-### 15.5 The live check is still open
+### 15.5 The live check of 2026-12-06, and the checks still open
 
-kelp `v2.8.1` is published and installed, but **GNOME Shell caches an extension's modules
-for the life of the process** — `gnome-extensions info` keeps reporting the previous
-versions until the next logout. After the restart, press `Super+Arrow` in Seahorse and read
-the journal line: `[kelp] seahorse focus delta=…` for a focus step, `[kelp] seahorse move
-delta=…` for the move gesture. If the symptom survives, that line names the path that ran
-and this plan is amended before any further change.
+The live check **has now run**. After the reboot the user ran kelp **v2.8.1** — the build
+that shipped the *vacated column wins* behaviour for the move gesture — and answered a
+structured questionnaire:
+
+| question | answer |
+|---|---|
+| *In Seahorse with the 4 tiled windows, press Super+Left once. What happened?* | *Others: When I press super+arrow key the entire window moves, like it is snapping to the left or right side of the screen, not like niri where it just moves one niri space to the left or right* |
+| *Now press Super+Shift+Left (move gesture). What happened?* | *Nothing happened* |
+| *Press Super+Up then Super+Down in Seahorse. What happened?* | *Others: no movement, but the screen flashes* |
+| *For Super+Shift+Arrow, which selection behaviour do you actually want?* | *Follow the window that moved* |
+
+The answers changed the plan. The questionnaire **reversed the S2 decision**: the move
+gesture must keep the selection on **the window that moved**, not on the vacated column.
+*Nothing happened* is explained by the journal lines in §15.3 — the two columns swapped back
+and forth, and the presses that could not move logged nothing at all.
+
+**What kelp v2.8.2 changes.** The move gesture keeps the selection on the moved window
+(`strip.active` set to the moved window's new column index, that window activated, and
+`ext.on_focused()` called on it so the active-window border follows), and a refused move is
+now logged as `[kelp] seahorse move rejected …` with the delta, the entity, the current
+index, the computed target index and the column count. The regression suite gained the
+flipped assertion and an assertion that a move past the edge is refused and leaves the
+selection where it was.
+
+**What still needs a live check.**
+
+The three questions the live check raised were put back to the user, and both remaining
+ones were **decided in favour of fixing them**:
+
+| question | decision | release |
+|---|---|---|
+| the `Super+Up` / `Super+Down` flash | **suppress** the stock bindings while kelp is enabled and restore them when it is disabled | kelp **v2.8.3** |
+| the `Super+Arrow` sliding | make the scroll a **translation** like niri — fixed column widths, the band slides | kelp **v2.8.4** |
+
+All three fixes are in the tree, but **two of the three cannot be settled by the headless
+suite** — the shell's own keybinding dispatch and the stock GNOME bindings are outside it —
+so they need the user to press the keys on the new build:
+
+- **The `Super+Up` / `Super+Down` flash.** kelp v2.8.3 clears `maximize` and `unmaximize`
+  while it is enabled, so `Super+Up` and `Super+Down` must now do nothing at all in
+  Seahorse, and move the focus in Octopus. The check: in Seahorse, press `Super+Up` then
+  `Super+Down` — the window must **not** flash.
+- **The move gesture.** kelp v2.8.2 keeps the selection on the window that moved, and the
+  stock `move-to-monitor-*` accelerators can no longer steal the `Super+Shift+Arrow` slot.
+  The check: with **at least three** tiled windows, press `Super+Shift+Left` — the window
+  that moved must stay selected, and the border must follow it.
+- **The plain `Super+Arrow` sliding.** kelp v2.8.4 slides the band by one column pitch
+  instead of re-fitting it. The check: with four tiled windows, walk the focus to the edge
+  of the viewport — the other windows must slide, keeping their widths, instead of jumping
+  and resizing.
+
+The journal is the evidence. At `log-level=4` every press logs `[kelp] seahorse focus …` or
+`[kelp] seahorse move …`, and a press that cannot move now logs `[kelp] seahorse move
+rejected …` instead of nothing at all — which is what made the live check hard to read in
+the first place.

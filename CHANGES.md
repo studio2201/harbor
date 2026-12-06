@@ -4,6 +4,23 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.10] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15 now records the post-reboot live check, the user's questionnaire
+  answers, and the two follow-up decisions.
+- The **S2 decision is reversed** — the Seahorse move gesture keeps the selection on the
+  **window that moved**, not on the vacated column. kelp `v2.8.2` ships that flip, and
+  `move_step` now logs a refused move.
+- The `Super+Up` / `Super+Down` flash is **diagnosed and fixed**: the stock `maximize` /
+  `unmaximize` bindings are Mutter builtins that cannot be removed through the shell API
+  and whose winner against kelp's own bindings is arbitrary. kelp `v2.8.3` clears the seven
+  stock accelerators it claims and restores them when it is disabled.
+- The `Super+Arrow` sliding report is **measured and fixed**: the plain focus key moves no
+  window, but the band was re-fitted instead of slid. kelp `v2.8.4` gives the viewport a
+  constant width and every column the same share, so a scroll slides the band by one
+  column pitch.
+
 ## [0.2.9] — 2026-12-06
 
 ### Changed
