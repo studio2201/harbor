@@ -4,6 +4,21 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.12] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.6 records the live check the agent drove against the running session:
+  the key injection through `/dev/uinput`, the journal of three runs, and what they
+  prove.
+
+### Confirmed
+- The **move gesture was broken by the `move-to-monitor-*` collision**, not only by the
+  two-column oscillation: Mutter swallowed the `Super+Shift+Left` press outright, and
+  the winner flipped between rebuilds — the same gesture was lost and then won in one
+  session. kelp `v2.8.3` removes the collision by construction.
+- The **`Super+Up` / `Super+Down` flash is the same coin flip** between kelp's own
+  bindings and GNOME's `maximize` / `unmaximize`.
+
 ## [0.2.11] — 2026-12-06
 
 ### Changed

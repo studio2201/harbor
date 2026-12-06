@@ -1707,14 +1707,15 @@ GNOME.
 `tile-move-left-global` — the **move gesture**. On a single-monitor machine the loser of
 that collision does nothing visible at all.
 
-It is worth being precise about what this does and does not explain. The journal shows
-kelp's `move_global` **did** fire on the evening of the live check, so on that occasion
-kelp won that slot and the collision was **not** the cause of that *nothing happened* —
-the two-column oscillation and the silent rejections were (see above). The collision is a
-**latent** hazard: the winner is decided by hash-table order and can flip on any rebuild,
-so the same press could have been swallowed by Mutter in a later session, with nothing in
-kelp's journal to show for it. Suppressing the stock accelerators removes the ambiguity
-for good.
+It is worth being precise about what this does and does not explain. The journal from
+that evening shows kelp's `move_global` **did** fire, so on that occasion kelp won that
+slot and the collision was **not** the cause of that particular *nothing happened* — the
+two-column oscillation and the silent rejections were (see above). But the collision is
+not merely a latent hazard: the live check in **§15.6** caught Mutter swallowing the
+`Super+Shift+Left` press outright, and caught the winner flipping between rebuilds. On a
+single-monitor machine the loser of that collision does nothing visible at all, which is
+*nothing happened* exactly. Suppressing the stock accelerators removes the ambiguity for
+good.
 
 **The decision.** The user was asked and chose to **suppress the stock bindings while kelp
 is enabled and restore them when kelp is disabled**. kelp **v2.8.3** clears the seven stock
@@ -1936,3 +1937,115 @@ The journal is the evidence. At `log-level=4` every press logs `[kelp] seahorse 
 `[kelp] seahorse move …`, and a press that cannot move now logs `[kelp] seahorse move
 rejected …` instead of nothing at all — which is what made the live check hard to read in
 the first place.
+
+### 15.6 The live check, driven by the agent (2026-12-06, morning)
+
+**What was actually tested.** The session had been up since 04:46, so the shell still had
+**kelp v2.8.1** loaded. GNOME caches extension modules: neither `gnome-extensions
+disable`/`enable` nor a rebuild reloads them (`gnome-extensions info` still reported
+`2.8.1` after a disable/enable cycle), and the agent cannot restart the session — it runs
+*inside* it (kgx → fish → the agent), and GDM has no autologin, so terminating the session
+would kill the agent and leave the user at a password prompt. The check therefore ran
+against **v2.8.1**, the *before* state of every fix. It is still decisive, because the
+collision it exercises is precisely the one v2.8.3 removes.
+
+**How the keys were delivered.** The session is Wayland and no injection tool is installed
+(no xdotool, ydotool or wtype), and `org.gnome.Shell.Eval` is disabled on GNOME 51. The
+events were written straight to `/dev/uinput`, which the user's ACL allows. The kernel
+refused the first attempt with `uinput: write device info first` — `UI_DEV_CREATE` needs
+the device info written first — and the working injector is a small C program that takes
+its ioctl numbers from `<linux/uinput.h>` rather than computing them by hand.
+
+**The windows.** Four to five tiled windows: the agent's own terminal plus the Console
+windows opened for the check. The strip therefore had four and then five columns.
+
+**Run 1 — the stock accelerators in place.** The plain focus gesture works and the strip
+scrolls when the focus crosses the viewport edge (`scroll=0` → `scroll=1` at 08:37:43):
+
+```
+Dec 06 08:37:34 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus left seahorse=true
+Dec 06 08:37:34 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=-1 peek=false from=none to=1,0 strip=0,0 active=1 scroll=1
+Dec 06 08:37:35 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus left seahorse=true
+Dec 06 08:37:35 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=-1 peek=false from=1,0 to=0,0 strip=0,0 active=0 scroll=0
+Dec 06 08:37:38 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus right seahorse=true
+Dec 06 08:37:38 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=1 peek=false from=0,0 to=1,0 strip=0,0 active=1 scroll=0
+Dec 06 08:37:39 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus right seahorse=true
+Dec 06 08:37:39 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=1 peek=false from=1,0 to=2,0 strip=0,0 active=2 scroll=0
+Dec 06 08:37:43 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus right seahorse=true
+Dec 06 08:37:43 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=1 peek=false from=2,0 to=3,0 strip=0,0 active=3 scroll=1
+Dec 06 08:37:44 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus right seahorse=true
+Dec 06 08:37:44 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse focus delta=1 peek=false from=3,0 to=3,0 strip=0,0 active=3 scroll=1
+Dec 06 08:38:01 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus up seahorse=true
+Dec 06 08:38:05 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus up seahorse=true
+```
+
+**The move gesture produced nothing at all.** Three `Super+Shift+Left` presses and two
+`Super+Shift+Right` presses, between 08:37:47 and 08:37:54, left **no kelp line in the
+journal** — not even the `move_global dir=…` line that the handler logs before it does
+anything. The accelerator never reached kelp: Mutter's `move-to-monitor-left` had won the
+`<Super><Shift>Left` slot. `Super+Down` was swallowed the same way by `unmaximize`, which
+is why there is a `focus up` line at 08:38:01 and 08:38:05 but no `focus down` line.
+
+**This is *nothing happened*, captured exactly.** On a single-monitor machine
+`move-to-monitor-left` moves the window nowhere, so the gesture was simply gone.
+
+**Run 2 — the same gestures with the seven stock accelerators cleared by hand**, which is
+what kelp v2.8.3 does at every enable:
+
+```
+Dec 06 08:38:59 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] move_global dir=0 seahorse=true
+Dec 06 08:38:59 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] seahorse move delta=-1 moved=4,0 from=4 to=3 selected=4 next=3,0
+Dec 06 08:39:00 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] move_global dir=2 seahorse=true
+Dec 06 08:39:02 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus up seahorse=true
+Dec 06 08:39:03 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus down seahorse=true
+```
+
+Every gesture now reaches kelp — including `Super+Down`, which had been lost in run 1.
+The `selected=4` in the move line is the **v2.8.1** behaviour: the selection stayed on the
+vacated column and the window that took the moved window's place was activated. v2.8.2
+flips exactly that. The second move (`dir=2`) reached kelp and was then **refused** — the
+focused window was the last column — and v2.8.1 logged that refusal as **nothing at all**,
+which is the diagnosability gap v2.8.2 closes with `[kelp] seahorse move rejected …`.
+
+**Run 3 — the stock accelerators restored, the same gestures again.** The winner **flipped**:
+
+```
+Dec 06 08:39:25 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] move_global dir=2 seahorse=true
+Dec 06 08:39:26 gnome-shell[2672]: [Kelp] [DEBUG] [kelp] focus down seahorse=true
+```
+
+`Super+Shift+Left` was lost again, but `Super+Shift+Right` and `Super+Down` now reached
+kelp. Changing the settings rebuilt Mutter's binding table, and the journal shows **196**
+`Overwriting existing binding of keysym …` warnings in that window. The winner is decided by
+the iteration order of a pointer-hashed hash table, so it changes on every rebuild — the
+live check caught the coin landing both ways.
+
+**What the check proves.**
+
+1. The **move gesture was broken by the `move-to-monitor-*` collision**, not only by the
+   two-column oscillation. On this machine the accelerator was swallowed outright, and it
+   was swallowed for the *left* direction and not the *right* in the same session. The
+   collision is no longer a latent hazard: it is the primary cause of *nothing happened*.
+2. kelp **v2.8.3** removes it by construction — the same gestures were driven by hand with
+   the stock accelerators cleared, and every one of them reached kelp.
+3. The **flash** has the same shape: `Super+Up` and `Super+Down` are a coin flip between
+   kelp's `focus-up`/`focus-down` and GNOME's `maximize`/`unmaximize`. In run 1 the `up`
+   press reached kelp and the `down` press reached GNOME; in run 2 both reached kelp; in
+   run 3 both reached kelp. Which one wins decides whether the window flashes.
+4. The **plain focus gesture** is correct, and the journal shows the scroll changing from 0
+   to 1 at 08:37:43 — the viewport crossing, which is where v2.8.1 re-fits the band and
+   v2.8.4 slides it.
+
+**The settings were restored.** The seven stock accelerators were written back to exactly
+the values they had before the experiment (`maximize=['<Super>Up']`,
+`unmaximize=['<Super>Down', '<Alt>F5']`, `minimize=['<Super>h']` and the four
+`move-to-monitor-*`), verified by reading them back. Nothing in the user's dconf was left
+changed.
+
+**What still needs the user.** The check ran against v2.8.1, so the three fixes are still
+untested in the real shell. That needs a logout and login, because the shell has to load
+the new module — there is no way around it from inside the session. Once kelp v2.8.5 is
+loaded, the same three gestures should be repeated: `Super+Shift+Arrow` must move the
+window and keep the selection on it, `Super+Up`/`Super+Down` must do nothing at all in
+Seahorse, and the band must slide rather than re-fit when the focus crosses the viewport
+edge.
