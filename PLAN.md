@@ -23,19 +23,19 @@ and restated here.
 | **G** — release mechanics | **run end-to-end, six times** | §11 G6 |
 
 **Release cycle, 2026-12-06:** all five extensions were refactored onto the ladder, merged
-through PR #6 in each repo, re-versioned and released — coral `v1.8.0` (180), kelp `v2.7.0`
-(270; the settings key `mouse-cursor-follow` replaces
-`mouse-cursor-follows-active-window`), reef `v1.7.0` (170), seabed `v1.9.0` (190), shoal
-`v1.7.0` (170). `harbor` was released as `v0.2.0` (the missing rungs) and `v0.2.1` (the
-regex-literal fix in the lexer). Every repo's `AGENTS.md` was corrected against the
-repository it describes — it still described a pre-anatomy `extension/` tree and a 200
-character line limit.
+through PR #6 in each repo, re-versioned and released — coral `v1.8.0` (180), kelp `v2.7.1`
+(271; the settings key `mouse-cursor-follow` replaces
+`mouse-cursor-follows-active-window`), reef `v1.7.1` (171), seabed `v1.9.1` (191), shoal
+`v1.7.1` (171). `harbor` was released as `v0.2.0` (the missing rungs), `v0.2.1` (the
+regex-literal fix in the lexer) and `v0.2.4` (the projects root follows the tree that holds
+the suite). Every repo's `AGENTS.md` was corrected against the repository it describes — it
+still described a pre-anatomy `extension/` tree and a 200 character line limit.
 
 **Install audit (2026-12-06, after the ladder release):** all five extensions are installed at
-the new versions (coral 1.8.0, kelp 2.7.0, reef 1.7.0, seabed 1.9.0, shoal 1.7.0), each with
-`"shell-version": ["51"]`; the installed trees are **byte-identical to the published release
-zips** (checked by unpacking each published zip and diffing it against the installed tree);
-**0 symlinks and 0 hardlinks** across the 130 installed files; dconf has **5 enabled / 0
+the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal 1.7.1), each
+with `"shell-version": ["51"]`; the installed trees are **byte-identical to the published
+release zips** (checked by unpacking each published zip and diffing it against the installed
+tree); **0 symlinks and 0 hardlinks** across the 130 installed files; dconf has **5 enabled / 0
 disabled**; the journal shows **0** extension errors.
 
 **The running shell still loads the old code.** GNOME Shell caches an extension's modules
@@ -276,12 +276,12 @@ CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
 | Repo | Local path | Branch | Released version | Published tag |
 |---|---|---|---|---|
 | coral | `~/projects/studio2201/coral` | `main` | 1.8.0 (180) | `v1.8.0` |
-| kelp | `~/projects/studio2201/kelp` | `main` | 2.7.0 (270) | `v2.7.0` |
-| reef | `~/projects/studio2201/reef` | `main` | 1.7.0 (170) | `v1.7.0` |
-| seabed | `~/projects/studio2201/seabed` | `main` | 1.9.0 (190) | `v1.9.0` |
-| shoal | `~/projects/studio2201/shoal` | `main` | 1.7.0 (170) | `v1.7.0` |
+| kelp | `~/projects/studio2201/kelp` | `main` | 2.7.1 (271) | `v2.7.1` |
+| reef | `~/projects/studio2201/reef` | `main` | 1.7.1 (171) | `v1.7.1` |
+| seabed | `~/projects/studio2201/seabed` | `main` | 1.9.1 (191) | `v1.9.1` |
+| shoal | `~/projects/studio2201/shoal` | `main` | 1.7.1 (171) | `v1.7.1` |
 | ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
-| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.4 | `v0.2.4` |
+| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.5 | `v0.2.5` |
 
 Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed
 and the zip published by the tag's CI run. `harbor` carries the tags `v0.2.0` and `v0.2.1`; it

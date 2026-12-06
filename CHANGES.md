@@ -4,6 +4,11 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.5] — 2026-12-06
+
+### Changed
+- `PLAN.md` — the version table records the versions this cycle published.
+
 ## [0.2.4] — 2026-12-06
 
 ### Added
