@@ -2049,3 +2049,22 @@ loaded, the same three gestures should be repeated: `Super+Shift+Arrow` must mov
 window and keep the selection on it, `Super+Up`/`Super+Down` must do nothing at all in
 Seahorse, and the band must slide rather than re-fit when the focus crosses the viewport
 edge.
+
+**What the check did not settle.** Three honest limits.
+
+- The **flash was never seen**. `org.gnome.Shell.Screenshot` is refused by policy
+  (*Screenshot is not allowed*), and the terminal-size sampler watched a window that was
+  not the focused one, so the check proves the **routing** — which handler wins the
+  accelerator — and not the pixels. Run 1 has a `focus up` line and no `focus down` line,
+  which is the routing that produces the flash; whether the window actually flashed needs
+  eyes on the screen.
+- The **clean A/B is run 2 against run 3** — the same five columns, the stock accelerators
+  the only difference. Run 1 ran with four columns, before the fourth Console window
+  existed, so run 1 is comparable per key rather than per column.
+- The second move in run 2 is **inferred** to have been refused: v2.8.1 logs nothing when
+  it refuses a move, so the absence of the `seahorse move` line is the evidence — and that
+  silence is exactly the gap v2.8.2 closes with `[kelp] seahorse move rejected …`.
+
+**Nothing was left behind.** The injected keyboard is gone (`grep -c kelp-live-check` over
+`/sys/class/input/event*/device/name` prints 0), and the seven stock accelerators read back
+exactly as they were before the experiment.

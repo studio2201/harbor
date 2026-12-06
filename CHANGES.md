@@ -1,3 +1,12 @@
+## [0.2.13] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.6 records the limits of the live check the agent drove: the flash was
+  proven by routing and not by pixels, the clean A/B is run 2 against run 3, and the
+  refused move in run 2 is inferred from the silence that v2.8.2 closes.
+- `PLAN.md` — the record that the injected keyboard was removed and the seven stock
+  accelerators were restored to exactly their previous values.
+
 # Changelog — harbor
 
 All notable changes to the harbor suite CLI are documented here.
