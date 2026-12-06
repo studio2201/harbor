@@ -4,6 +4,13 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.6] — 2026-12-06
+
+### Changed
+- `PLAN.md` — the install audit and the A3 row record the post-reboot evidence: all
+  five extensions ACTIVE at the released versions, and a journal with 0 extension
+  errors and 0 uncaught JavaScript errors on the first boot that ran the new code.
+
 ## [0.2.5] — 2026-12-06
 
 ### Changed

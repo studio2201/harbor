@@ -31,12 +31,14 @@ regex-literal fix in the lexer) and `v0.2.4` (the projects root follows the tree
 the suite). Every repo's `AGENTS.md` was corrected against the repository it describes — it
 still described a pre-anatomy `extension/` tree and a 200 character line limit.
 
-**Install audit (2026-12-06, after the ladder release):** all five extensions are installed at
-the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal 1.7.1), each
-with `"shell-version": ["51"]`; the installed trees are **byte-identical to the published
-release zips** (checked by unpacking each published zip and diffing it against the installed
-tree); **0 symlinks and 0 hardlinks** across the 130 installed files; dconf has **5 enabled / 0
-disabled**; the journal shows **0** extension errors.
+**Install audit (2026-12-06, after the ladder release and a reboot):** all five extensions are
+installed at the released versions (coral 1.8.0, kelp 2.7.1, reef 1.7.1, seabed 1.9.1, shoal
+1.7.1), each with `"shell-version": ["51"]`; the installed trees are **byte-identical to the
+published release zips** (checked by unpacking each published zip and diffing it against the
+installed tree); **0 symlinks and 0 hardlinks** across the 130 installed files; dconf has **5
+enabled / 0 disabled**. After the reboot the shell reports all five **ACTIVE** at those
+versions and the journal shows **0** extension errors and **0** uncaught JavaScript errors —
+the first boot in which the **new** code has actually run.
 
 **The running shell still loads the old code.** GNOME Shell caches an extension's modules
 for the life of the process, so `gnome-extensions info` reports the previous versions until
@@ -140,7 +142,7 @@ regression test fails against the old lexer and passes against the new one.
 |---|---|---|
 | ~~**A4** — delete the o-tiling working copy (109M) and `~/.config/o-tiling`~~ | **done, 2026-12-05** | both removed with `rm -rf`; the 9 local commits were bundled first to `~/.local/share/harbor/backup/o-tiling-local-fixes.bundle` (`git bundle verify` → *okay*), so the knowledge in them is still recoverable |
 | **A2 live acceptance** | not done | the refusal test is shipped; the swipe-to-an-empty-workspace check is a manual gesture |
-| **A3 live acceptance** | not done | the crash path is fixed and the post-reboot journal is clean, but **the modal-dialog path was never exercised** in that boot — zero errors is necessary, not sufficient (§5 A3) |
+| **A3 live acceptance** | **partly done, 2026-12-06** | the **modal-dialog path is still never exercised** — that is a gesture only a person can make (`Alt+F2`). Everything around it is now verified with the **new** code loaded: after the 2026-12-06 reboot all five extensions are **ACTIVE** at the released versions and the journal shows **0** extension errors and **0** of the four tracked error classes (§5 A3) |
 | ~~**`studio2201/tide` on GitHub**~~ | **done, 2026-12-05** | deleted — the org is down to 16 repositories (§0.2) |
 | ~~**a second, stale duplicate tree at `/home/jeryd/Projects`**~~ | **done, 2026-12-05** | deleted by the user; every clone in it was clean (0 unpushed commits, 0 dirty files) and the second tide checkout went with it — tide is gone from GitHub too (§0.2). **1.8 GB**: all 16 studio2201 repos at their **pre-work** commits (coral 1.5.1, kelp 2.3.1, reef 1.4.0, seabed 1.6.1, shoal 1.4.0, tide 1.3.1) plus `studio2201.com` at 306M. Every clone is **clean — 0 unpushed commits against its own fetched refs, 0 dirty files** — so nothing is at risk in removing it. It is a *different directory* from `~/projects` (different inodes, and neither is a symlink to the other), and it holds the **second tide checkout** |
 | ~~**rung 1 (link count == 1) is not a gate**~~ | **done, 2026-12-05** | `harbor verify` now walks the tree and fails on any symlink or hardlink (`src/core/ladder/links.rs`); `.git` is skipped because git owns its own object store |
@@ -281,7 +283,7 @@ CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
 | seabed | `~/projects/studio2201/seabed` | `main` | 1.9.1 (191) | `v1.9.1` |
 | shoal | `~/projects/studio2201/shoal` | `main` | 1.7.1 (171) | `v1.7.1` |
 | ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
-| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.5 | `v0.2.5` |
+| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.6 | `v0.2.6` |
 
 Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed
 and the zip published by the tag's CI run. `harbor` carries the tags `v0.2.0` and `v0.2.1`; it
@@ -688,12 +690,14 @@ workspace switch alike.
    target must suppress the window target — plus the `CHROME_PARAMS` guard that rejects an
    unsupported chrome parameter (see step 4).
 
-**Status, 2026-12-05:** the crash fix and item **6** are **shipped** — kelp `v2.6.0`, the
-`affectsInputRegion` parameter is gone, and the post-reboot journal shows **0** extension
-errors, **0** `affectsInputRegion`, **0** `GLibExecutor task failed`, **0**
-`clutter_actor_allocate` NaN assertions and **0** `Can't update stage views`. Item **2** is
-still **open**: the modal-dialog path was never exercised in that boot, so a clean journal is
-necessary but not sufficient. Item **5** is **A2's** manual swipe test (§0.4).
+**Status, 2026-12-06 (after the ladder release and a reboot):** the crash fix and item **6**
+are **shipped** — the `affectsInputRegion` parameter is gone, and the journal of the boot
+that loaded the **new** code (kelp `v2.7.1`, coral `v1.8.0`, reef `v1.7.1`, seabed `v1.9.1`,
+shoal `v1.7.1`) shows **0** extension errors, **0** `affectsInputRegion`, **0** `GLibExecutor
+task failed`, **0** `clutter_actor_allocate` NaN assertions, **0** `Can't update stage views`
+and **0** uncaught JavaScript errors. All five extensions are **ACTIVE** at the released
+versions. Item **2** is still **open**: the modal-dialog path was never exercised in that
+boot either, so a clean journal is necessary, not sufficient. Item **5** is **A2's** manual swipe test (§0.4).
 
 ### A4. Delete the o-tiling working copy
 Once A1 is landed and verified, remove:
