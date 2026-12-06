@@ -11,6 +11,13 @@ The suite CLI for the studio2201 GNOME extensions.
 4. **Honesty.** If a task is not finished, say so.
 5. **Planning.** At most 5 tasks at one time.
 
+## One recorded deviation from the ladder
+The repository root holds **ten** visible entries, not eight. The two that are over the count are
+`Cargo.lock` and `rust-toolchain.toml`: the lock file is what `cargo build --locked` in the
+workflow checks against, and the toolchain file is what pins the compiler version across the
+four build hosts. Both are required by the rules above, so the root keeps them and records the
+deviation here rather than dropping a guarantee to satisfy a count.
+
 ## The shape ladder (openOODA)
 | Rung | Rule |
 |---|---|
