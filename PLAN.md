@@ -142,7 +142,7 @@ regression test fails against the old lexer and passes against the new one.
 | ~~**a second, stale duplicate tree at `/home/jeryd/Projects`**~~ | **done, 2026-12-05** | deleted by the user; every clone in it was clean (0 unpushed commits, 0 dirty files) and the second tide checkout went with it — tide is gone from GitHub too (§0.2). **1.8 GB**: all 16 studio2201 repos at their **pre-work** commits (coral 1.5.1, kelp 2.3.1, reef 1.4.0, seabed 1.6.1, shoal 1.4.0, tide 1.3.1) plus `studio2201.com` at 306M. Every clone is **clean — 0 unpushed commits against its own fetched refs, 0 dirty files** — so nothing is at risk in removing it. It is a *different directory* from `~/projects` (different inodes, and neither is a symlink to the other), and it holds the **second tide checkout** |
 | ~~**rung 1 (link count == 1) is not a gate**~~ | **done, 2026-12-05** | `harbor verify` now walks the tree and fails on any symlink or hardlink (`src/core/ladder/links.rs`); `.git` is skipped because git owns its own object store |
 | **rung 4 (≤4 levels of block nesting inside a function)** | **not gated** | the card asks for it and `harbor verify` does not check it. Measured cost across the five repos: **59 files** reach depth ≥4 (worst: seabed `shell/desktop/file_scanner.js` at **7**). It is left open deliberately — §9 E2 lists the ladder rules to enforce and rung 4 is not among them, and closing it is a fifth refactor round, not a gate |
-| **`~/projects` (lowercase) still on disk** | not done | the live working tree of all six repos plus the plan copy; it is deleted **after** this release cycle, then repulled from GitHub into `~/Projects/<org>/<repo>` |
+| **`~/projects` (lowercase) still on disk** | **safe to delete** | every repo is on `main`, clean and in sync with `origin/main`; every release tag is pushed and every release zip is published; the six repos were re-cloned from GitHub into a scratch tree and `harbor verify` passed on the fresh clones. The loose files that lived outside any repo (the plan, the migration rationale, three helper scripts) are in `~/.local/share/harbor/backup/`, and the plan and the migration rationale are also in this repo |
 
 ---
 
@@ -278,7 +278,7 @@ CLI laws: subcommand dispatch only; no `--mode`/`--persona`; `<bin> about` and
 | seabed | `~/projects/studio2201/seabed` | `main` | 1.9.0 (190) | `v1.9.0` |
 | shoal | `~/projects/studio2201/shoal` | `main` | 1.7.0 (170) | `v1.7.0` |
 | ~~tide~~ | — | — | **removed from the suite** (§0.2) | — |
-| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.2 | `v0.2.2` |
+| harbor | `~/projects/studio2201/harbor` | `main` | 0.2.3 | `v0.2.3` |
 
 Every extension repo is on `main`, **in sync with `origin/main`**, with its release tag pushed
 and the zip published by the tag's CI run. `harbor` carries the tags `v0.2.0` and `v0.2.1`; it

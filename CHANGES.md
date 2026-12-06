@@ -4,6 +4,13 @@ All notable changes to the harbor suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] — 2026-12-06
+
+### Changed
+- `PLAN.md` — the *still open* table records that `~/projects` is safe to delete and
+  states why: every repo is clean and in sync, every tag is pushed, every release
+  zip is published, and the six repos were re-cloned from GitHub and verified.
+
 ## [0.2.2] — 2026-12-06
 
 ### Changed
