@@ -1,0 +1,22 @@
+[package]
+name = "harbor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Suite CLI for the studio2201 GNOME extensions: pack, install, verify, sync, release"
+authors = ["studio2201"]
+license = "Apache-2.0"
+
+[[bin]]
+name = "harbor"
+path = "src/main.rs"
+
+[lib]
+name = "harbor_cli"
+path = "src/lib.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
