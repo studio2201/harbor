@@ -2254,8 +2254,20 @@ claim was undone key by key; the seven keys kelp 2.8.5 still holds were left alo
 snapshot key still holds the flat map — which is exactly the state 2.8.7's carry-forward is
 built to migrate.
 
-**What still needs the user.** A logout, a login, and the three gestures again: `Super+Left`
-and `Super+Right` must move the focus every time, `Super+Up` and `Super+Down` must do nothing
-at all in Seahorse, and the band must slide rather than re-fit when the focus crosses the
-viewport edge. The last one only the user can confirm by eye — the screenshots are refused and
-`org.gnome.Shell.Eval` is disabled on GNOME 51.
+**The user's confirmation.** The reboot that finally loaded 2.8.7 came at 16:17. The agent
+drove the three gestures again in the live session, with **four** tiled windows in the strip and
+this time the **shipped build's own claim** — nothing hand-applied to the dconf. Eighteen
+presses, eighteen handler lines: four `focus left`, eight `focus right`, four `move_global`,
+one `focus up`, one `focus down`, and twelve strip-level focus lines beside them. The arrows
+moved the focus every time; the claim survived a Mutter rebuild (two mode switches in the
+middle, the event that used to kill `Super+Right`); the band slid instead of re-fitting
+(`active` walking 2 → 1 → 2 → 3 with `scroll` at 1); and `Super+Up`/`Super+Down` did nothing
+at all. The snapshot after the login held all **fourteen** keys, the seven that 2.8.5 had
+suppressed included — the carry-forward, live. The user confirmed it by eye.
+
+**What is left behind.** The keypad variants of the chords (`<Super>KP_Left`, `<Super>KP_Right`)
+stay untested: the injector maps the keypad arrows onto the arrow keys, so they cannot be
+driven from here at all. The four Console windows the check opened belong to the gapplication
+service, which owns them after the client exits, so they cannot be closed by PID. The
+screenshots are refused and `org.gnome.Shell.Eval` is disabled on GNOME 51, so the flash is
+proven by routing and not by pixels.

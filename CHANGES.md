@@ -1,3 +1,14 @@
+## [0.2.17] — 2026-12-06
+
+### Changed
+- `PLAN.md` — §15.8 closes the cycle: after the reboot that loaded kelp 2.8.7, the three
+  gestures ran against the shipped build's own claim with eighteen presses and eighteen
+  handler lines, the claim survived a Mutter rebuild, the band slid instead of re-fitting,
+  and the snapshot held all fourteen keys. The user confirmed it by eye.
+- `PLAN.md` — §15.8 records what is left behind: the keypad variants of the chords cannot
+  be injected, the check windows belong to the gapplication service, and the flash is proven
+  by routing rather than by pixels.
+
 ## [0.2.16] — 2026-12-06
 
 ### Changed
