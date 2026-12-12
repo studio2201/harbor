@@ -25,30 +25,25 @@ const REGEX_KEYWORDS: [&str; 14] = [
 /// The last significant token, enough to tell a regex from a division.
 #[derive(Clone, Copy, PartialEq)]
 enum Last {
-    Nothing,
+    AllowRegex,
+    DenyRegex,
     Word,
-    Number,
-    CloseParen,
-    CloseBracket,
-    Other,
 }
 
 /// Replace every string literal, comment and regular expression with spaces.
 ///
-/// The offsets are kept: the masked text is the same length as the source.
+/// The offsets are kept: the masked text has the same char length as the source.
 pub fn mask(source: &str) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out: String = String::with_capacity(source.len());
     let mut i = 0;
-    let mut last: Last = Last::Nothing;
+    let mut last = Last::AllowRegex;
     let mut last_word = String::new();
+    let mut brace_depth: usize = 0;
+    let mut tmpl_depths: Vec<usize> = Vec::new();
     while i < chars.len() {
         let c = chars[i];
-        let next = if i + 1 < chars.len() {
-            chars[i + 1]
-        } else {
-            '\0'
-        };
+        let next = chars.get(i + 1).copied().unwrap_or('\0');
         if c == '/' && next == '/' {
             while i < chars.len() && chars[i] != '\n' {
                 out.push(' ');
@@ -57,13 +52,11 @@ pub fn mask(source: &str) -> String {
             continue;
         }
         if c == '/' && next == '*' {
-            out.push(' ');
-            out.push(' ');
+            out.push_str("  ");
             i += 2;
             while i < chars.len() {
-                if chars[i] == '*' && i + 1 < chars.len() && chars[i + 1] == '/' {
-                    out.push(' ');
-                    out.push(' ');
+                if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
+                    out.push_str("  ");
                     i += 2;
                     break;
                 }
@@ -73,35 +66,45 @@ pub fn mask(source: &str) -> String {
             continue;
         }
         if c == '"' || c == '\'' || c == '`' {
-            let quote = c;
             out.push(' ');
             i += 1;
-            while i < chars.len() {
-                if chars[i] == '\\' && i + 1 < chars.len() {
-                    out.push(' ');
-                    out.push(' ');
-                    i += 2;
-                    continue;
+            if scan_lit(&chars, &mut i, &mut out, c, c == '`') {
+                tmpl_depths.push(brace_depth);
+            }
+            last = Last::AllowRegex;
+            last_word.clear();
+            continue;
+        }
+        if c == '{' {
+            brace_depth += 1;
+            out.push(c);
+            i += 1;
+            last = Last::AllowRegex;
+            last_word.clear();
+            continue;
+        }
+        if c == '}' {
+            if tmpl_depths.last() == Some(&brace_depth) {
+                tmpl_depths.pop();
+                out.push(' ');
+                i += 1;
+                if scan_lit(&chars, &mut i, &mut out, '`', true) {
+                    tmpl_depths.push(brace_depth);
                 }
-                if chars[i] == quote {
-                    out.push(' ');
-                    i += 1;
-                    break;
-                }
-                out.push(if chars[i] == '\n' { '\n' } else { ' ' });
+            } else {
+                brace_depth = brace_depth.saturating_sub(1);
+                out.push(c);
                 i += 1;
             }
-            last = Last::Other;
+            last = Last::AllowRegex;
             last_word.clear();
             continue;
         }
         if c == '/' && opens_regex(last, &last_word) {
             if let Some(end) = scan_regex(&chars, i) {
-                for _ in i..=end {
-                    out.push(' ');
-                }
+                out.extend(std::iter::repeat_n(' ', end - i + 1));
                 i = end + 1;
-                last = Last::Other;
+                last = Last::AllowRegex;
                 last_word.clear();
                 continue;
             }
@@ -116,31 +119,58 @@ pub fn mask(source: &str) -> String {
             let word: String = chars[start..i].iter().collect();
             out.push_str(&word);
             let numeric = word.chars().next().is_some_and(|f| f.is_ascii_digit());
-            last = if numeric { Last::Number } else { Last::Word };
+            last = if numeric { Last::DenyRegex } else { Last::Word };
             last_word = word;
+            continue;
+        }
+        if c.is_whitespace() {
+            out.push(c);
+            i += 1;
             continue;
         }
         out.push(c);
         i += 1;
         last_word.clear();
         last = match c {
-            ')' => Last::CloseParen,
-            ']' => Last::CloseBracket,
-            _ => Last::Other,
+            ')' | ']' => Last::DenyRegex,
+            _ => Last::AllowRegex,
         };
     }
     out
 }
 
+/// Mask a string or template segment until `end`, or `${` when `interp` is true.
+fn scan_lit(chars: &[char], i: &mut usize, out: &mut String, end: char, interp: bool) -> bool {
+    while *i < chars.len() {
+        let c = chars[*i];
+        if c == '\\' && *i + 1 < chars.len() {
+            out.push(' ');
+            out.push(if chars[*i + 1] == '\n' { '\n' } else { ' ' });
+            *i += 2;
+            continue;
+        }
+        if c == end {
+            out.push(' ');
+            *i += 1;
+            return false;
+        }
+        if interp && c == '$' && chars.get(*i + 1) == Some(&'{') {
+            out.push_str("  ");
+            *i += 2;
+            return true;
+        }
+        out.push(if chars[*i] == '\n' { '\n' } else { ' ' });
+        *i += 1;
+    }
+    false
+}
+
 /// Whether a slash at this point opens a regular expression.
 fn opens_regex(last: Last, last_word: &str) -> bool {
     match last {
-        Last::Nothing => true,
-        Last::Number => false,
-        Last::CloseParen => false,
-        Last::CloseBracket => false,
-        Last::Word => !REGEX_KEYWORDS.contains(&last_word),
-        Last::Other => true,
+        Last::AllowRegex => true,
+        Last::DenyRegex => false,
+        Last::Word => REGEX_KEYWORDS.contains(&last_word),
     }
 }
 
@@ -153,8 +183,11 @@ fn scan_regex(chars: &[char], start: usize) -> Option<usize> {
     while i < chars.len() {
         let c = chars[i];
         if c == '\\' {
-            i += 2;
-            continue;
+            if chars.get(i + 1).is_some_and(|n| *n != '\n') {
+                i += 2;
+                continue;
+            }
+            return None;
         }
         if c == '\n' {
             return None;
@@ -198,15 +231,15 @@ pub fn long_identifiers(masked: &str, limit: usize) -> Vec<LongIdent> {
             i += 1;
             continue;
         }
-        if c.is_ascii_alphabetic() || c == '_' || c == '$' {
+        if c.is_ascii_alphanumeric() || c == '_' || c == '$' {
             let start = i;
             while i < chars.len()
                 && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '$')
             {
                 i += 1;
             }
-            let name: String = chars[start..i].iter().collect();
-            if name.len() > limit {
+            if !c.is_ascii_digit() && i - start > limit {
+                let name: String = chars[start..i].iter().collect();
                 out.push(LongIdent { name, line });
             }
             continue;

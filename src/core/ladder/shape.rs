@@ -6,25 +6,25 @@
 //!   rung 32 — at most 32 characters per identifier
 //!   rung 64 — at most 64 code lines per function
 //!
-//! A *function* is a top-level function declaration or a top-level function
-//! expression bound to a const or let. The .oo model has no methods, so the
-//! faithful reading of "functions per page" counts top-level functions only.
-//! The parsing lives in `parse.rs`.
+//! A *function* is a top-level function declaration/expression (`is_top_level: true`,
+//! counted toward rung 16) or a class method/constructor (`is_top_level: false`,
+//! checked against rung 8 and rung 64).
+//! The parsing lives in `parse.rs` and hygiene checks live in `hygiene.rs`.
+use super::hygiene;
 use super::lex;
 use super::parse::{self, FnInfo};
 use super::{MAX_FN_LINES, MAX_FUNCTIONS, MAX_IDENT, MAX_PARAMS};
 
-/// Every violation of the JavaScript shape rules in one page.
+/// Every violation of the JavaScript shape and hygiene rules in one page.
 pub fn check_page(source: &str, label: &str) -> Vec<String> {
     let masked = lex::mask(source);
     let mut problems: Vec<String> = Vec::new();
     let fns: Vec<FnInfo> = parse::functions(&masked);
-    if fns.len() > MAX_FUNCTIONS {
+    let top_count = fns.iter().filter(|f| f.is_top_level).count();
+    if top_count > MAX_FUNCTIONS {
         problems.push(format!(
             "{}: {} functions (max {})",
-            label,
-            fns.len(),
-            MAX_FUNCTIONS
+            label, top_count, MAX_FUNCTIONS
         ));
     }
     for f in &fns {
@@ -51,5 +51,6 @@ pub fn check_page(source: &str, label: &str) -> Vec<String> {
             MAX_IDENT
         ));
     }
+    problems.extend(hygiene::check_page(source, &masked, label));
     problems
 }

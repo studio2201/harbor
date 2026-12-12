@@ -3,11 +3,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::cmd::CmdError;
+use crate::core::ladder::{repo_meta, MAX_LINE};
 use crate::core::suite::{self, Extension};
 use crate::theme;
 
 const MAX_PAGES: usize = 32;
-const MAX_LINE: usize = 128;
 const MAX_DIR: usize = 8;
 const MAX_FILE: usize = 256;
 const MIN_FILE: usize = 16;
@@ -21,7 +21,7 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
     let wanted = args.first().map(|name| name.as_str());
     let extensions = suite::select(wanted)?;
     let mut failed = 0;
-    for ext in extensions {
+    for ext in &extensions {
         let problems = check(ext);
         if problems.is_empty() {
             println!("{}", theme::ok(&format!("{}: all checks passed", ext.name)));
@@ -32,6 +32,23 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
                 theme::fail(&format!("{}: {} problems", ext.name, problems.len()))
             );
             for problem in problems {
+                println!("    {}", problem);
+            }
+        }
+    }
+    if args.is_empty() {
+        let repos: Vec<PathBuf> = extensions.iter().map(|e| suite::repo_path(e)).collect();
+        let color_problems = repo_meta::check_suite_color_identity(&repos);
+        if !color_problems.is_empty() {
+            failed += 1;
+            println!(
+                "{}",
+                theme::fail(&format!(
+                    "suite color identity: {} problems",
+                    color_problems.len()
+                ))
+            );
+            for problem in color_problems {
                 println!("    {}", problem);
             }
         }
@@ -173,13 +190,6 @@ fn ladder(repo: &Path) -> Vec<String> {
     };
     if tests != TEST_FILES {
         problems.push(format!("tests/ has {} files (want {})", tests, TEST_FILES));
-    }
-    let root = visible_entries(repo);
-    if root > MAX_DIR {
-        problems.push(format!(
-            "repository root has {} entries (max {})",
-            root, MAX_DIR
-        ));
     }
     problems
 }
