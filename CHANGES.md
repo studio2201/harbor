@@ -1,3 +1,11 @@
+## [0.2.19] — 2026-12-12
+
+### Changed
+- Fixed inverted `opens_regex` and `${...}` template literal masking in `lex.rs`.
+- Extended `parse.rs` to enforce `MAX_FN_LINES = 64` and `MAX_PARAMS = 8` on class methods and constructors while fixing byte/char offsets and expression-body arrows.
+- Added `hygiene.rs` (multi-statement lines, single-line `try/catch`, bare empty `catch`, unused ES imports, duplicate consecutive lines) and `repo_meta.rs` (`README.md`/`metadata.json` alignment, `test_refusal.js` `<= 128` bound sync, suite-wide byte-identical `shell/ui/settings/color.js`).
+- Synced `VERSION`, `Cargo.toml`, and `Cargo.lock` for `v0.2.19`.
+
 ## [0.2.17] — 2026-12-06
 
 ### Changed
