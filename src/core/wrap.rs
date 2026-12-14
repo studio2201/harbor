@@ -86,9 +86,11 @@ impl Scan {
                 }
             }
             State::Template => {
-                if ch == '\\' {
+                if self.escapes {
+                    self.escapes = false;
+                } else if ch == '\\' {
                     self.escapes = true;
-                } else if ch == '$' && self.prev == '{' {
+                } else if ch == '{' && self.prev == '$' {
                     self.saved.push(State::Template);
                     self.state = State::Code;
                 } else if ch == '`' {
