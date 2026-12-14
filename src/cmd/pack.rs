@@ -85,7 +85,10 @@ fn pack(ext: &Extension) -> Result<std::path::PathBuf, String> {
 /// Write <zip>.sha256 beside the packed archive.
 fn write_sha256(zip: &Path) -> Result<(), String> {
     let dir = zip.parent().ok_or("zip has no parent")?;
-    let name = zip.file_name().and_then(|n| n.to_str()).ok_or("bad zip name")?;
+    let name = zip
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("bad zip name")?;
     let out = Command::new("sha256sum")
         .arg(name)
         .current_dir(dir)

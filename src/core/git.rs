@@ -34,7 +34,12 @@ pub fn head(repo: &Path) -> Result<String, String> {
 pub fn drift(repo: &Path) -> Result<(usize, usize), String> {
     let out = run(
         repo,
-        &["rev-list", "--left-right", "--count", "origin/master...HEAD"],
+        &[
+            "rev-list",
+            "--left-right",
+            "--count",
+            "origin/master...HEAD",
+        ],
     )?;
     let mut parts = out.split_whitespace();
     let behind = parts.next().unwrap_or("0").parse().unwrap_or(0);
