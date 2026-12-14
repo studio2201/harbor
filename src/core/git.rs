@@ -30,11 +30,11 @@ pub fn head(repo: &Path) -> Result<String, String> {
     run(repo, &["rev-parse", "--short", "HEAD"])
 }
 
-/// How far the branch is from origin/main: commits ahead and behind.
+/// How far the branch is from origin/master: commits ahead and behind.
 pub fn drift(repo: &Path) -> Result<(usize, usize), String> {
     let out = run(
         repo,
-        &["rev-list", "--left-right", "--count", "origin/main...HEAD"],
+        &["rev-list", "--left-right", "--count", "origin/master...HEAD"],
     )?;
     let mut parts = out.split_whitespace();
     let behind = parts.next().unwrap_or("0").parse().unwrap_or(0);

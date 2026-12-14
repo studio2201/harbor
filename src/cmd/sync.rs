@@ -37,9 +37,9 @@ fn report(ext: &Extension) {
     match git::drift(&repo) {
         Ok((ahead, behind)) => {
             let mark = if ahead == 0 && behind == 0 {
-                theme::ok("in sync with origin/main")
+                theme::ok("in sync with origin/master")
             } else {
-                theme::warn(&format!("{} ahead, {} behind origin/main", ahead, behind))
+                theme::warn(&format!("{} ahead, {} behind origin/master", ahead, behind))
             };
             println!("    drift   {}", mark);
         }
