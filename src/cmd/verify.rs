@@ -61,7 +61,27 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
 
 /// Every problem found in one repository.
 fn check(ext: &Extension) -> Vec<String> {
-    check_repo(&suite::repo_path(ext))
+    let mut problems = check_repo(&suite::repo_path(ext));
+    if let Ok(meta) = suite::read_meta(ext) {
+        if !meta.shell_version.iter().any(|v| v == "51") {
+            problems.push("metadata.json: shell-version missing 51".to_string());
+        }
+    }
+    if let Some(mp) = suite::metadata_path(ext) {
+        if let Ok(txt) = std::fs::read_to_string(&mp) {
+            let want = format!("https://github.com/{}", ext.repo);
+            if !txt.contains(&want) {
+                problems.push(format!("metadata.json: url missing {want}"));
+            }
+        }
+    }
+    let ci = suite::repo_path(ext).join(".github/workflows/ci.yml");
+    if let Ok(txt) = std::fs::read_to_string(&ci) {
+        if !txt.contains("master") {
+            problems.push("ci.yml: missing master branch trigger".to_string());
+        }
+    }
+    problems
 }
 
 /// Every problem found in a repository directory.
