@@ -13,29 +13,29 @@ pub struct Extension {
 /// The suite inventory, in release order.
 pub const SUITE: [Extension; 5] = [
     Extension {
-        name: "coral",
-        uuid: "coral@studio2201.github.io",
-        repo: "studio2201/coral",
+        name: "grid",
+        uuid: "grid@studio2201.github.io",
+        repo: "studio2201/grid",
     },
     Extension {
-        name: "kelp",
-        uuid: "kelp@studio2201.github.io",
-        repo: "studio2201/kelp",
+        name: "tile",
+        uuid: "tile@studio2201.github.io",
+        repo: "studio2201/tile",
     },
     Extension {
-        name: "reef",
-        uuid: "reef@studio2201.github.io",
-        repo: "studio2201/reef",
+        name: "dock",
+        uuid: "dock@studio2201.github.io",
+        repo: "studio2201/dock",
     },
     Extension {
-        name: "seabed",
-        uuid: "seabed@studio2201.github.io",
-        repo: "studio2201/seabed",
+        name: "desk",
+        uuid: "desk@studio2201.github.io",
+        repo: "studio2201/desk",
     },
     Extension {
-        name: "shoal",
-        uuid: "shoal@studio2201.github.io",
-        repo: "studio2201/shoal",
+        name: "tray",
+        uuid: "tray@studio2201.github.io",
+        repo: "studio2201/tray",
     },
 ];
 
@@ -52,12 +52,12 @@ pub fn home() -> PathBuf {
 
 /// The root that holds the organisation directory of the extension repositories.
 ///
-/// `HARBOR_PROJECTS` wins. Otherwise the first of `~/Projects` and `~/projects`
+/// `RIG_PROJECTS` wins. Otherwise the first of `~/Projects` and `~/projects`
 /// that actually holds the organisation directory is used, so the tool works
 /// before and after the tree is repulled into `~/Projects/<org>/<repo>`. When
 /// neither holds it, the repull layout is the default.
 pub fn projects_root() -> PathBuf {
-    if let Ok(path) = std::env::var("HARBOR_PROJECTS") {
+    if let Ok(path) = std::env::var("RIG_PROJECTS") {
         if !path.is_empty() {
             return PathBuf::from(path);
         }

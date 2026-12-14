@@ -63,7 +63,7 @@ reachable from the Shell's JS context.
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### Layer B candidate modules in kelp (already pure, zero Shell imports)
+### Layer B candidate modules in tile (already pure, zero Shell imports)
 
 | Module | Lines | Why it qualifies |
 |---|---|---|
@@ -76,7 +76,7 @@ reachable from the Shell's JS context.
 
 **Honest cost/benefit for a tiler:** the hot path is `Meta.Window.move()` → Mutter IPC. Moving
 the tree math into Rust moves ~1% of the latency; the rest is the Shell→Mutter boundary that
-cannot move. For `seabed`/`shoal`/`tide`/`coral` the work is inherently actor- and app-system
+cannot move. For `desk`/`tray`/`tide`/`grid` the work is inherently actor- and app-system
 work, so Layer B is proportionally smaller there.
 
 ---
@@ -97,7 +97,7 @@ work, so Layer B is proportionally smaller there.
    `gobject-builder` gives a clean path from a Rust crate to a typelib the JS can `require()`.
 2. **openOODA `.oo` for the capability-sensitive slice of Layer C**, specifically the verifier and
    its refusal tests — the ooda rule *"2-file `tests/` suite: functional + refusal"* maps almost
-   exactly onto what kelp's `tests/verify.js` already does (forbidden-import refusal, Page Rule
+   exactly onto what tile's `tests/verify.js` already does (forbidden-import refusal, Page Rule
    refusal). Dogfooding `oodac` there is where the capability model earns its keep.
 3. **Skip Go.** No advantage for this workload, worst GNOME binding story, and it is the only one
    of the three with no existing presence in the org.
@@ -108,7 +108,7 @@ Because `gnome-shell` links `libgirepository-2.0`, an extension's `extension.js`
 
 ```js
 import GIRepository from 'gi://GIRepository';
-GIRepository.require('libkelpcore', '1.0');   // loads the Rust-built .so + typelib
+GIRepository.require('libtilecore', '1.0');   // loads the Rust-built .so + typelib
 ```
 
 This is real but **advanced**: it means a Rust toolchain in CI, per-arch artifacts, a typelib
@@ -127,7 +127,7 @@ reported 257 = 256 content lines (within the rule).
 | Lines per file | 16..=256 | 254–257 | ✅ at the ceiling |
 | **Chars per line** | **≤128** | **184–200** | ❌ **every repo violates** |
 | Entries per directory | ≤16 | ≤8 | ✅ stricter |
-| **Pages per repo** | **≤32** | coral 12, reef 12, seabed 12, shoal 13, tide 11, **kelp 37** | ❌ kelp over by 5 |
+| **Pages per repo** | **≤32** | grid 12, dock 12, desk 12, tray 13, tide 11, **tile 37** | ❌ tile over by 5 |
 | Lines per function | ≤64 | not enforced | ⚠️ gap |
 | Functions per file | ≤16 | not enforced | ⚠️ gap |
 | Parameters per function | ≤8 | not enforced | ⚠️ gap |
@@ -140,12 +140,12 @@ reported 257 = 256 content lines (within the rule).
 
 | repo | files (max chars) |
 |---|---|
-| kelp | `modal_tiler.js`(188), `seahorse_tiler.js`(181), `fork.js`(159), `forest.js`(148), `controller.js`(148), `prefs.js`(146) |
-| seabed | `desktop_manager.js`(199), `context_menu.js`(188), `desktop_grid.js`(181), `prefs.js`(152), `file_scanner.js`(135) |
-| reef | `dock_container.js`(193), `prefs.js`(137), `color.js`(134), `dock_style.js`(129) |
-| shoal | `panel_icon.js`(156), `prefs.js`(136), `color.js`(134), `watcher.js`(133) |
+| tile | `modal_tiler.js`(188), `seahorse_tiler.js`(181), `fork.js`(159), `forest.js`(148), `controller.js`(148), `prefs.js`(146) |
+| desk | `desktop_manager.js`(199), `context_menu.js`(188), `desktop_grid.js`(181), `prefs.js`(152), `file_scanner.js`(135) |
+| dock | `dock_container.js`(193), `prefs.js`(137), `color.js`(134), `dock_style.js`(129) |
+| tray | `panel_icon.js`(156), `prefs.js`(136), `color.js`(134), `watcher.js`(133) |
 | tide | `launcher_dialog.js`(145), `color.js`(134), `gsettings.js`(129) |
-| coral | `grid_redisplay.js`(139), `gsettings.js`(136), `color.js`(134) |
+| grid | `grid_redisplay.js`(139), `gsettings.js`(136), `color.js`(134) |
 
 **Takeaway: the suite is already ~70% of the way to the ladder.** The remaining gaps are
 mechanical and machine-checkable — `tests/verify.js` already enforces the Page Rule and directory
@@ -158,7 +158,7 @@ density, so the ladder checks are a small extension of an existing gate.
 ### Phase 1 — Ladder conformance in GJS (cheap, mechanical, no rewrites)
 Extend each repo's `tests/verify.js` with the missing ooda rules: ≤128 chars/line, ≤64 code
 lines/function, ≤16 functions/file, ≤8 parameters/function, ≤32 pages/repo, and split
-`tests/` into a functional + refusal pair. Then fix what it flags. For kelp this means splitting
+`tests/` into a functional + refusal pair. Then fix what it flags. For tile this means splitting
 5 pages to get under 32.
 
 ### Phase 2 — Suite CLI in Rust (highest value per effort)
@@ -170,7 +170,7 @@ in its own source.
 
 ### Phase 3 — Native-core spike (one module, measured)
 Move `engine/octopus/forest.js` (pure BSP math) to Rust via `gobject-builder`, load it from
-kelp's `extension.js` via `GIRepository`, and measure. **Go/no-go on evidence**: if the win is
+tile's `extension.js` via `GIRepository`, and measure. **Go/no-go on evidence**: if the win is
 not measurable, stop — the JS stays.
 
 ### Phase 4 — openOODA `.oo` for the capability-sensitive tooling
@@ -188,17 +188,17 @@ refusal tests, where capability tokens and the "no forbidden effect" model map c
 ## 6. Open question — naming collision
 
 `anemone` was chosen as the name for a studio2201-owned **o-tiling**. But since the reboot,
-**kelp is the tiler** in the suite (and is now GNOME 51-capable with the lock-screen fix). Decide:
+**tile is the tiler** in the suite (and is now GNOME 51-capable with the lock-screen fix). Decide:
 
-- **(a)** `anemone` replaces kelp → rename kelp's repo + UUID, lose the `kelp@studio2201.github.io`
+- **(a)** `anemone` replaces tile → rename tile's repo + UUID, lose the `tile@studio2201.github.io`
   UUID and its EGO listing (none currently — extension 11479 is 404), keep the code.
-- **(b)** `anemone` is a *second*, studio2201-owned o-tiling alongside kelp → two tilers, two
+- **(b)** `anemone` is a *second*, studio2201-owned o-tiling alongside tile → two tilers, two
   maintenance streams. Not recommended.
-- **(c)** kelp stays, `anemone` is dropped → simplest; the o-tiling fork work becomes
+- **(c)** tile stays, `anemone` is dropped → simplest; the o-tiling fork work becomes
   upstream PRs only, which is already filed (#148, #149, #105, #50).
 
 Recommendation: **(c)** unless there is a specific reason to own a tiler outright — the upstream
-issues are filed, the fixes are written, and kelp now works on GNOME 51.
+issues are filed, the fixes are written, and tile now works on GNOME 51.
 
 ---
 
@@ -209,5 +209,5 @@ issues are filed, the fixes are written, and kelp now works on GNOME 51.
 | A Rust `.so` ABI-mismatch breaks the Shell at load | Version the typelib; pin per-arch artifacts; feature-flag the native path off by default |
 | `.oo` toolchain immaturity blocks Phase 4 | Phases 1–3 deliver value independently; 4 is last and optional |
 | Tightening to ≤128 chars creates churn | Do it per repo with the verify gate on, in its own commit |
-| Splitting kelp under 32 pages regresses behavior | Each repo already has a headless behavioral suite; gate every split on it |
+| Splitting tile under 32 pages regresses behavior | Each repo already has a headless behavioral suite; gate every split on it |
 | EGO review refuses binary extensions | The suite is GitHub-only today; only matters if you pursue EGO listing |

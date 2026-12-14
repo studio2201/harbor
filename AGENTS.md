@@ -1,4 +1,4 @@
-# AGENTS.md — harbor
+# AGENTS.md — rig
 
 The suite CLI for the studio2201 GNOME extensions.
 
@@ -32,7 +32,7 @@ deviation here rather than dropping a guarantee to satisfy a count.
 | 256 | at most 256 lines per file |
 
 ## How the ladder is measured
-`harbor verify` enforces the rungs above against the extension repositories. The
+`rig verify` enforces the rungs above against the extension repositories. The
 rungs that need to read a page are ported in `src/core/ladder/`:
 
 - **A function** is a top-level function declaration or a top-level function expression bound
@@ -46,7 +46,7 @@ rungs that need to read a page are ported in `src/core/ladder/`:
 
 ## CLI laws
 - Subcommand dispatch only. No `--mode`, no `--persona`.
-- `harbor about` and `harbor feedback` are mandatory.
+- `rig about` and `rig feedback` are mandatory.
 - An unknown flag exits **2**.
 - No shell-out relays through `/usr/bin/*`.
 

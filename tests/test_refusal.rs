@@ -1,19 +1,19 @@
-//! test_refusal.rs — harbor must refuse what it cannot do, and say why.
+//! test_refusal.rs — rig must refuse what it cannot do, and say why.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use harbor_cli::cmd::verify;
+use rig_cli::cmd::verify;
 
 fn temp_dir(name: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("harbor-refusal-{}-{}", name, std::process::id()));
+    let base = std::env::temp_dir().join(format!("rig-refusal-{}-{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).expect("create temp dir");
     base
 }
 
-fn harbor() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_harbor"))
+fn rig() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_rig"))
 }
 
 fn write(path: &Path, text: &str) {
@@ -25,16 +25,13 @@ fn write(path: &Path, text: &str) {
 
 #[test]
 fn an_unknown_flag_exits_two() {
-    let out = harbor()
-        .arg("--unknown-flag-zzz")
-        .output()
-        .expect("run harbor");
+    let out = rig().arg("--unknown-flag-zzz").output().expect("run rig");
     assert_eq!(out.status.code(), Some(2), "unknown flags must exit 2");
 }
 
 #[test]
 fn an_unknown_subcommand_exits_two() {
-    let out = harbor().arg("nonsense").output().expect("run harbor");
+    let out = rig().arg("nonsense").output().expect("run rig");
     assert_eq!(
         out.status.code(),
         Some(2),
@@ -44,19 +41,16 @@ fn an_unknown_subcommand_exits_two() {
 
 #[test]
 fn too_many_arguments_exit_two() {
-    let out = harbor()
-        .args(["about", "extra"])
-        .output()
-        .expect("run harbor");
+    let out = rig().args(["about", "extra"]).output().expect("run rig");
     assert_eq!(out.status.code(), Some(2), "extra arguments must exit 2");
 }
 
 #[test]
 fn a_missing_extension_is_refused() {
-    let out = harbor()
+    let out = rig()
         .args(["install", "nosuchextension"])
         .output()
-        .expect("run harbor");
+        .expect("run rig");
     assert_eq!(
         out.status.code(),
         Some(1),
@@ -68,10 +62,10 @@ fn a_missing_extension_is_refused() {
 
 #[test]
 fn a_bad_version_is_refused() {
-    let out = harbor()
-        .args(["release", "coral", "not-a-version"])
+    let out = rig()
+        .args(["release", "grid", "not-a-version"])
         .output()
-        .expect("run harbor");
+        .expect("run rig");
     assert_eq!(out.status.code(), Some(1), "a bad version must exit 1");
 }
 
@@ -124,7 +118,7 @@ fn the_gate_refuses_a_repository_without_tests() {
 
 #[test]
 fn json_parsing_fails_closed() {
-    use harbor_cli::core::json;
+    use rig_cli::core::json;
     assert!(json::parse("{").is_err(), "a truncated document must fail");
     assert!(
         json::parse("{\"a\": }").is_err(),
@@ -144,14 +138,14 @@ fn json_parsing_fails_closed() {
 #[test]
 fn the_wrapper_leaves_short_lines_alone() {
     let text = "const a = 1;\nconst b = 2;\n";
-    assert_eq!(harbor_cli::core::wrap::wrap_text(text, 128), text);
+    assert_eq!(rig_cli::core::wrap::wrap_text(text, 128), text);
 }
 
 #[test]
 fn the_wrapper_breaks_a_long_call_at_a_comma() {
     let text =
         "    const value = someFunction(alpha, beta, gamma, delta, epsilon, zeta, eta, theta);\n";
-    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    let wrapped = rig_cli::core::wrap::wrap_text(text, 60);
     for line in wrapped.lines() {
         assert!(line.chars().count() <= 60, "line too long: {}", line);
     }
@@ -165,7 +159,7 @@ fn the_wrapper_breaks_a_long_call_at_a_comma() {
 #[test]
 fn the_wrapper_never_breaks_inside_a_string() {
     let text = "    const value = someFunction('a, b, c, d, e, f, g, h, i, j, k, l, m, n, o');\n";
-    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    let wrapped = rig_cli::core::wrap::wrap_text(text, 60);
     assert!(
         wrapped.contains("'a, b, c, d, e, f, g, h, i, j, k, l, m, n, o'"),
         "the string must stay whole: {}",
@@ -176,7 +170,7 @@ fn the_wrapper_never_breaks_inside_a_string() {
 #[test]
 fn the_wrapper_breaks_after_two_operators_only() {
     let text = "    const value = firstCondition && secondCondition && thirdCondition && fourth;\n";
-    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    let wrapped = rig_cli::core::wrap::wrap_text(text, 60);
     for line in wrapped.lines() {
         assert!(line.chars().count() <= 60, "line too long: {}", line);
     }
@@ -186,7 +180,7 @@ fn the_wrapper_breaks_after_two_operators_only() {
 #[test]
 fn the_wrapper_leaves_a_line_it_cannot_break() {
     let text = "    const value = 'a string that simply cannot be broken without changing it';\n";
-    let wrapped = harbor_cli::core::wrap::wrap_text(text, 60);
+    let wrapped = rig_cli::core::wrap::wrap_text(text, 60);
     assert_eq!(
         wrapped, text,
         "a line with no safe break must stay as it is"

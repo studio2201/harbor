@@ -1,20 +1,20 @@
-//! test_functional.rs — harbor against real files and real tools.
+//! test_functional.rs — rig against real files and real tools.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use harbor_cli::core::json;
-use harbor_cli::core::suite;
+use rig_cli::core::json;
+use rig_cli::core::suite;
 
 fn temp_dir(name: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("harbor-test-{}-{}", name, std::process::id()));
+    let base = std::env::temp_dir().join(format!("rig-test-{}-{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).expect("create temp dir");
     base
 }
 
-fn harbor() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_harbor"))
+fn rig() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_rig"))
 }
 
 /// Every file of a tree, skipping the build output and the git directory.
@@ -39,13 +39,13 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn about_prints_five_extensions() {
-    let out = harbor().arg("about").output().expect("run harbor about");
-    assert!(out.status.success(), "harbor about failed");
+    let out = rig().arg("about").output().expect("run rig about");
+    assert!(out.status.success(), "rig about failed");
     let text = String::from_utf8_lossy(&out.stdout);
     for ext in suite::SUITE.iter() {
         assert!(
             text.contains(ext.uuid),
-            "harbor about did not mention {}",
+            "rig about did not mention {}",
             ext.uuid
         );
     }
@@ -54,11 +54,11 @@ fn about_prints_five_extensions() {
 #[test]
 fn json_round_trip_keeps_order_and_types() {
     let text =
-        r#"{"name": "Studio 2201: Kelp", "version": 240, "shell-version": ["51"], "on": true}"#;
+        r#"{"name": "Studio 2201: Tile", "version": 240, "shell-version": ["51"], "on": true}"#;
     let value = json::parse(text).expect("parse");
     assert_eq!(
         value.get("name").and_then(json::Value::as_str),
-        Some("Studio 2201: Kelp")
+        Some("Studio 2201: Tile")
     );
     assert_eq!(
         value.get("version").and_then(json::Value::as_i64),
@@ -70,7 +70,7 @@ fn json_round_trip_keeps_order_and_types() {
         .expect("array");
     assert_eq!(shell.len(), 1);
     let pretty = json::to_pretty(&value, 4);
-    assert!(pretty.contains("\"name\": \"Studio 2201: Kelp\""));
+    assert!(pretty.contains("\"name\": \"Studio 2201: Tile\""));
     let again = json::parse(&pretty).expect("parse pretty");
     assert_eq!(value, again);
 }
@@ -94,7 +94,7 @@ fn version_int_maps_semver() {
 
 #[test]
 fn pack_produces_a_zip_with_the_expected_layout() {
-    let ext = suite::find("coral").expect("coral");
+    let ext = suite::find("grid").expect("grid");
     let root = suite::pack_root(ext);
     if !root.join("metadata.json").is_file() {
         eprintln!("skipping: {} has no metadata.json", root.display());
@@ -103,7 +103,7 @@ fn pack_produces_a_zip_with_the_expected_layout() {
     let schema = match suite::schema_path(ext) {
         Some(schema) => schema,
         None => {
-            eprintln!("skipping: coral has no schema");
+            eprintln!("skipping: grid has no schema");
             return;
         }
     };
@@ -160,12 +160,12 @@ fn the_suite_metadata_parses() {
 #[test]
 fn the_projects_root_can_be_pointed_elsewhere() {
     let dir = temp_dir("projects");
-    let previous = std::env::var("HARBOR_PROJECTS").ok();
-    std::env::set_var("HARBOR_PROJECTS", &dir);
+    let previous = std::env::var("RIG_PROJECTS").ok();
+    std::env::set_var("RIG_PROJECTS", &dir);
     assert_eq!(suite::projects_root(), dir);
     match previous {
-        Some(value) => std::env::set_var("HARBOR_PROJECTS", value),
-        None => std::env::remove_var("HARBOR_PROJECTS"),
+        Some(value) => std::env::set_var("RIG_PROJECTS", value),
+        None => std::env::remove_var("RIG_PROJECTS"),
     }
     let _ = fs::remove_dir_all(&dir);
 }

@@ -7,7 +7,7 @@ use super::{lex, links, parse, repo_meta, shape};
 const HDR: &str = "// SPDX-License-Identifier: GPL-3.0-or-later\n// A page.\n\n";
 
 fn temp_dir(name: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("harbor-ladder-{name}-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("rig-ladder-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).expect("create temp dir");
     base

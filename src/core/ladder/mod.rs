@@ -1,4 +1,4 @@
-//! ladder/mod.rs — the rungs of the Power-of-2 ladder that harbor enforces.
+//! ladder/mod.rs — the rungs of the Power-of-2 ladder that rig enforces.
 //!
 //! The card is `openOODA/openOODA/cards/rules.md`. The page ladder (rung 32
 //! pages, rung 128 characters per line, rung 256 lines per file, rung 16

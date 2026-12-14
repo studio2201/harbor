@@ -1,5 +1,5 @@
 [package]
-name = "harbor"
+name = "rig"
 version = "0.2.19"
 edition = "2021"
 publish = false
@@ -8,11 +8,11 @@ authors = ["studio2201"]
 license = "Apache-2.0"
 
 [[bin]]
-name = "harbor"
+name = "rig"
 path = "src/main.rs"
 
 [lib]
-name = "harbor_cli"
+name = "rig_cli"
 path = "src/lib.rs"
 
 [profile.release]

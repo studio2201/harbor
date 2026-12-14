@@ -1,4 +1,4 @@
-//! mod.rs — shared plumbing for harbor.
+//! mod.rs — shared plumbing for rig.
 pub mod dconf;
 pub mod git;
 pub mod json;

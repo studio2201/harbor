@@ -1,4 +1,4 @@
-//! theme.rs — colour tokens for harbor output.
+//! theme.rs — colour tokens for rig output.
 pub const RESET: &str = "\x1b[0m";
 pub const BOLD: &str = "\x1b[1m";
 pub const DIM: &str = "\x1b[2m";

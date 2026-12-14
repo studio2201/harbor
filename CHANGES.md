@@ -9,7 +9,7 @@
 ## [0.2.17] — 2026-12-06
 
 ### Changed
-- `PLAN.md` — §15.8 closes the cycle: after the reboot that loaded kelp 2.8.7, the three
+- `PLAN.md` — §15.8 closes the cycle: after the reboot that loaded tile 2.8.7, the three
   gestures ran against the shipped build's own claim with eighteen presses and eighteen
   handler lines, the claim survived a Mutter rebuild, the band slid instead of re-fitting,
   and the snapshot held all fourteen keys. The user confirmed it by eye.
@@ -22,14 +22,14 @@
 ### Changed
 - `PLAN.md` — §15.8 adds the idempotence proof for the 2.8.7 claim: `apply()` twice changes
   nothing, `restore()` empties the snapshot and a fresh start takes the chords again.
-- `PLAN.md` — §15.8 records the alternative that was not taken: disabling kelp 2.8.5 before
+- `PLAN.md` — §15.8 records the alternative that was not taken: disabling tile 2.8.5 before
   the restart would have sidestepped the snapshot migration at the price of the tiling and
   the arrows.
 
 ## [0.2.15] — 2026-12-06
 
 ### Changed
-- `PLAN.md` — §15.8 records that the reboot the user reported predated kelp 2.8.6 by
+- `PLAN.md` — §15.8 records that the reboot the user reported predated tile 2.8.6 by
   fifty minutes, and that GNOME 51 imports an extension once
   (`await import(extensionJs.get_uri())`), so a new build needs a new session.
 - `PLAN.md` — the defect in the 2.8.6 claim: a key an earlier session had already
@@ -64,9 +64,9 @@
 - `PLAN.md` — the record that the injected keyboard was removed and the seven stock
   accelerators were restored to exactly their previous values.
 
-# Changelog — harbor
+# Changelog — rig
 
-All notable changes to the harbor suite CLI are documented here.
+All notable changes to the rig suite CLI are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) 1.1.0.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
@@ -81,20 +81,20 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - The **move gesture was broken by the `move-to-monitor-*` collision**, not only by the
   two-column oscillation: Mutter swallowed the `Super+Shift+Left` press outright, and
   the winner flipped between rebuilds — the same gesture was lost and then won in one
-  session. kelp `v2.8.3` removes the collision by construction.
-- The **`Super+Up` / `Super+Down` flash is the same coin flip** between kelp's own
+  session. tile `v2.8.3` removes the collision by construction.
+- The **`Super+Up` / `Super+Down` flash is the same coin flip** between tile's own
   bindings and GNOME's `maximize` / `unmaximize`.
 
 ## [0.2.11] — 2026-12-06
 
 ### Changed
-- `PLAN.md` — §15 records the review of the three kelp releases: the move-to-monitor
+- `PLAN.md` — §15 records the review of the three tile releases: the move-to-monitor
   collision is a latent hazard rather than the cause of that evening's symptom, the
   accelerator snapshot ordering, the class executed against a memory backend, and the
   one path that cannot recover by itself.
 
 ### Fixed
-- kelp `v2.8.5` — the stock-accelerator snapshot is written **before** the first
+- tile `v2.8.5` — the stock-accelerator snapshot is written **before** the first
   accelerator is cleared, so a session that dies mid-way cannot strand the user without
   their `Super+Up` maximize.
 
@@ -104,21 +104,21 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - `PLAN.md` — §15 now records the post-reboot live check, the user's questionnaire
   answers, and the two follow-up decisions.
 - The **S2 decision is reversed** — the Seahorse move gesture keeps the selection on the
-  **window that moved**, not on the vacated column. kelp `v2.8.2` ships that flip, and
+  **window that moved**, not on the vacated column. tile `v2.8.2` ships that flip, and
   `move_step` now logs a refused move.
 - The `Super+Up` / `Super+Down` flash is **diagnosed and fixed**: the stock `maximize` /
   `unmaximize` bindings are Mutter builtins that cannot be removed through the shell API
-  and whose winner against kelp's own bindings is arbitrary. kelp `v2.8.3` clears the seven
+  and whose winner against tile's own bindings is arbitrary. tile `v2.8.3` clears the seven
   stock accelerators it claims and restores them when it is disabled.
 - The `Super+Arrow` sliding report is **measured and fixed**: the plain focus key moves no
-  window, but the band was re-fitted instead of slid. kelp `v2.8.4` gives the viewport a
+  window, but the band was re-fitted instead of slid. tile `v2.8.4` gives the viewport a
   constant width and every column the same share, so a scroll slides the band by one
   column pitch.
 
 ## [0.2.9] — 2026-12-06
 
 ### Changed
-- `PLAN.md` — §15 names kelp `v2.8.1` (the guard that pins the Seahorse focus and
+- `PLAN.md` — §15 names tile `v2.8.1` (the guard that pins the Seahorse focus and
   management-move wiring, so a later edit cannot drop the `resolve_target()` call)
   rather than `v2.8.0`, and records that the guard covers `modal_tiler.js` as well as
   `controller_workspace.js`.
@@ -127,10 +127,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - `PLAN.md` — §15 records the 2026-12-06 evening cycle: the dead entry-point
-  sweep across all six repos, the two decisions the evidence changed (seabed's
+  sweep across all six repos, the two decisions the evidence changed (desk's
   `find_open_file_manager_target_at` keeps its export because
-  `shell/desktop/desktop_dnd.js` called it without importing it, and kelp's 16
-  extra dead exports), the kelp Seahorse arrow-key fix (S1-S5) with its regression
+  `shell/desktop/desktop_dnd.js` called it without importing it, and tile's 16
+  extra dead exports), the tile Seahorse arrow-key fix (S1-S5) with its regression
   coverage and its two stated limits, and the live check that is still open.
 
 ## [0.2.7] — 2026-12-06
@@ -159,7 +159,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - The projects root now follows the tree that actually holds the suite: the first
   of `~/Projects` and `~/projects` that contains the organisation directory wins,
   so the tool keeps working after the tree is repulled into `~/Projects/<org>/<repo>`.
-  `HARBOR_PROJECTS` still overrides both.
+  `RIG_PROJECTS` still overrides both.
 
 ### Changed
 - `PLAN.md` — the rung 4 cost is re-measured with the gate's own reading: **45**
@@ -175,7 +175,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.2.2] — 2026-12-06
 
 ### Changed
-- `PLAN.md` — the status block now says what `harbor verify` actually enforces: the
+- `PLAN.md` — the status block now says what `rig verify` actually enforces: the
   rungs that are gates, the one that is not (rung 4, with its measured cost), the
   counting rule, and the release cycle of 2026-12-06.
 
@@ -191,7 +191,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.2.0] — 2026-12-05
 
 ### Added
-- The missing rungs of the shape ladder are now enforced by `harbor verify`: link count
+- The missing rungs of the shape ladder are now enforced by `rig verify`: link count
   (rung 1), parameters per function (rung 8), functions per page (rung 16), identifier and
   page-filename length (rung 32) and code lines per function (rung 64).
 - `src/core/ladder/` — the port of the card rules to JavaScript, with the lexical layer,
@@ -200,17 +200,17 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   owns the suite.
 
 ### Changed
-- The extension repositories are resolved under `<root>/<org>/<repo>`, so `kelp` is now
-  `studio2201/kelp` like the other four. `HARBOR_PROJECTS` points at the root that holds
+- The extension repositories are resolved under `<root>/<org>/<repo>`, so `tile` is now
+  `studio2201/tile` like the other four. `RIG_PROJECTS` points at the root that holds
   the organisation directory.
 
 ## [0.1.0] — 2026-12-05
 
 ### Added
-- `harbor about` — the suite inventory: uuid, repo, branch, versions, install state.
-- `harbor feedback` — dispatch a report to the right extension repository via `gh`.
-- `harbor verify` — per-repo GJS suite plus the shape-ladder gate.
-- `harbor pack` — pack an extension with the exact CI flags.
-- `harbor install` — install a packed extension, compile schemas, update dconf.
-- `harbor sync` — fetch and report drift across the five extension repositories.
-- `harbor release` — bump version-name and the integer version, write the changelog.
+- `rig about` — the suite inventory: uuid, repo, branch, versions, install state.
+- `rig feedback` — dispatch a report to the right extension repository via `gh`.
+- `rig verify` — per-repo GJS suite plus the shape-ladder gate.
+- `rig pack` — pack an extension with the exact CI flags.
+- `rig install` — install a packed extension, compile schemas, update dconf.
+- `rig sync` — fetch and report drift across the five extension repositories.
+- `rig release` — bump version-name and the integer version, write the changelog.

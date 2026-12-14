@@ -9,7 +9,7 @@ pub fn run(args: &[String]) -> Result<i32, CmdError> {
         return Err(CmdError::usage("about takes no arguments"));
     }
     let shell = suite::shell_major();
-    println!("{}", theme::head("harbor — studio2201 GNOME suite"));
+    println!("{}", theme::head("rig — studio2201 GNOME suite"));
     println!(
         "{}",
         theme::note(&format!(

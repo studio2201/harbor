@@ -1,7 +1,7 @@
-//! main.rs — harbor entry point; subcommand dispatch only.
+//! main.rs — rig entry point; subcommand dispatch only.
 use std::process::exit;
 
-use harbor_cli::cmd;
+use rig_cli::cmd;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

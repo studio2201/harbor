@@ -1,4 +1,4 @@
-//! git.rs — git invocation for harbor.
+//! git.rs — git invocation for rig.
 use std::path::Path;
 use std::process::Command;
 
