@@ -35,6 +35,19 @@ fn install(ext: &Extension) -> Result<std::path::PathBuf, String> {
     if !zip.is_file() {
         return Err(format!("no packed zip at {}", zip.display()));
     }
+    let sha = zip.with_extension("zip.sha256");
+    if sha.is_file() {
+        let dir = zip.parent().ok_or("zip has no parent")?;
+        let out = Command::new("sha256sum")
+            .arg("-c")
+            .arg(&sha)
+            .current_dir(dir)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(format!("sha256 mismatch for {}", zip.display()));
+        }
+    }
     let dir = suite::installed_dir(ext);
     // A stale file from an older layout would shadow the new one, so the
     // directory is emptied before the archive is unpacked.

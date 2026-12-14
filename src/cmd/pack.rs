@@ -47,7 +47,9 @@ fn pack(ext: &Extension) -> Result<std::path::PathBuf, String> {
                 .trim()
                 .to_string());
         }
-        return Ok(suite::zip_path(ext));
+        let zip = suite::zip_path(ext);
+        write_sha256(&zip)?;
+        return Ok(zip);
     }
     let root = suite::pack_root(ext);
     if !root.join("metadata.json").is_file() {
@@ -75,7 +77,25 @@ fn pack(ext: &Extension) -> Result<std::path::PathBuf, String> {
             .trim()
             .to_string());
     }
-    Ok(suite::zip_path(ext))
+    let zip = suite::zip_path(ext);
+    write_sha256(&zip)?;
+    Ok(zip)
+}
+
+/// Write <zip>.sha256 beside the packed archive.
+fn write_sha256(zip: &Path) -> Result<(), String> {
+    let dir = zip.parent().ok_or("zip has no parent")?;
+    let name = zip.file_name().and_then(|n| n.to_str()).ok_or("bad zip name")?;
+    let out = Command::new("sha256sum")
+        .arg(name)
+        .current_dir(dir)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err("sha256sum failed".to_string());
+    }
+    let sha_path = zip.with_extension("zip.sha256");
+    std::fs::write(&sha_path, &out.stdout).map_err(|e| e.to_string())
 }
 
 /// The directories of the pack root that belong in the archive.
